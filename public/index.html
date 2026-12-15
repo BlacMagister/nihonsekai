@@ -302,6 +302,10 @@
       flex-wrap: wrap;
       justify-content: center;
     }
+    .card-controls { width: min(100%, var(--card-w, 520px)); flex-direction: column; }
+    .card-nav-row { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .card-nav-row .btn-nav { width: 100%; min-width: 0; border-radius: 15px; }
+    .card-extra-controls { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
     .btn-nav {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -642,7 +646,7 @@
       .progress-wrap { width: 100%; }
       .card-scene { width: 100%; height: 245px; margin-bottom: 18px; }
       .card-controls { width: 100%; gap: 6px; }
-      .card-controls #btn-hard-toggle { flex-basis: 100%; justify-content: center; }
+      .card-extra-controls #btn-hard-toggle { flex-basis: 100%; justify-content: center; }
       .btn-pill { padding-left: 11px; padding-right: 11px; font-size: .72rem; }
       .quiz-tabs { gap: 6px; }
       .quiz-tab { font-size: .74rem; padding-left: 5px; padding-right: 5px; }
@@ -654,11 +658,16 @@
     }
   
 body{font-family:'Plus Jakarta Sans','Zen Kaku Gothic New',sans-serif;-webkit-font-smoothing:antialiased;background:var(--bg)}
-header.ns-top{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:16px 0;max-width:520px}
+header.ns-top{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:16px 0;width:min(100%,520px)}
 .ns-brand{text-decoration:none;color:var(--text);display:flex;gap:10px;align-items:baseline}
 .ns-brand b{font-size:1.35rem;color:var(--gold)}.ns-brand span{font-weight:800}
-#ns-open,#ns-menu button{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;transition:background .25s}
-#ns-menu button:hover,#ns-open:hover{background:var(--surface2)}
+#ns-open,#ns-menu button,#ns-logout{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;transition:background .25s}
+#ns-menu button:hover,#ns-open:hover,#ns-logout:hover{background:var(--surface2)}
+.ns-header-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+#ns-logout,#ns-menu [data-logout]{color:#ffb8b8;border-color:rgba(255,140,140,.4)}
+#ns-logout{padding:0 12px;font-weight:600}
+[data-logout]:disabled{opacity:.55;cursor:wait}
+@media(max-width:480px){.ns-brand{flex-direction:column;align-items:flex-start;gap:2px;line-height:1.15}.ns-brand b{font-size:1.15rem}.ns-brand span{font-size:.83rem}#ns-open,#ns-logout{padding:0 10px;font-size:.76rem}}
 .ns-hero{width:min(100%,520px);margin:8px 0 20px}.ns-hero h1{font-size:clamp(1.6rem,7vw,2.3rem);line-height:1.15;font-weight:800;letter-spacing:-.02em}.ns-hero p{color:var(--text-muted);margin-top:8px;font-size:.9rem}
 .tabs{display:flex;flex-wrap:wrap;width:min(100%,520px);border-radius:18px;overflow:visible}
 .tabs .tab-btn{flex:1 1 30%;width:auto;border-radius:13px}
@@ -677,9 +686,10 @@ footer{margin-top:40px;text-align:center;font-size:.8rem;line-height:1.9;color:v
 <body>
 
 <header class="ns-top"><a class="ns-brand" href="./"><b lang="ja">日本世界</b><span>NihonSekai</span></a>
-<button id="ns-open" aria-expanded="false" aria-controls="ns-menu">☰ Menu</button></header>
+<div class="ns-header-actions"><button id="ns-open" aria-expanded="false" aria-controls="ns-menu">☰ Menu</button><button id="ns-logout" type="button" data-logout>Logout</button></div></header>
 <div class="ns-hero"><h1>Belajar dulu, pusingnya belakangan.</h1><p>613 kanji dan kata kerja, pelan-pelan sampai terbiasa.</p></div>
 <div id="ns-menu"><aside aria-label="Menu"><button id="ns-close">✕ Tutup</button><button data-go="flashcard">📖 Flashcard</button><button data-go="quiz">🧠 Kuis</button><button data-go="verbs">📝 Kata Kerja</button><button data-go="review">📌 Kartu Sulit</button><button data-go="list">📋 Daftar</button><button data-go="latihan">🎯 Latihan</button><button data-go="rank">🏆 Peringkat</button>
+<button type="button" data-logout>↪ Logout</button>
 <a class="ns-wa" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20mau%20kasih%20saran%20%2F%20lapor%20bug%3A%20" target="_blank" rel="noopener"><b>Saran update / ada bug?</b>Chat admin via WhatsApp</a></aside></div>
 <nav class="tabs"><button class="tab-btn active" data-tab="flashcard">📖 Flashcard</button><button class="tab-btn" data-tab="quiz">🧠 Kuis</button><button class="tab-btn" data-tab="verbs">📝 Kata Kerja</button><button class="tab-btn" data-tab="review">📌 Kartu Sulit</button><button class="tab-btn" data-tab="list">📋 Daftar</button><button class="tab-btn" data-tab="latihan">🎯 Latihan</button><button class="tab-btn" data-tab="rank">🏆 Peringkat</button></nav>
 
@@ -716,11 +726,10 @@ footer{margin-top:40px;text-align:center;font-size:.8rem;line-height:1.9;color:v
   </div>
 
   <div class="card-controls">
-    <button class="btn-nav" id="btn-prev" title="Sebelumnya (←)">←</button>
-    <button class="btn-pill" id="btn-shuffle">🔀 Shuffle</button>
+    <div class="card-nav-row"><button class="btn-nav" id="btn-prev" title="Sebelumnya (←)" aria-label="Kartu sebelumnya">←</button><button class="btn-nav" id="btn-next" title="Berikutnya (→)" aria-label="Kartu berikutnya">→</button></div>
+    <div class="card-extra-controls"><button class="btn-pill" id="btn-shuffle">🔀 Shuffle</button>
     <button class="btn-pill" id="btn-autoflip">⏱ Auto-flip</button>
-    <button class="btn-pill" id="btn-hard-toggle" type="button" aria-pressed="false">📌 Tandai sulit</button>
-    <button class="btn-nav" id="btn-next" title="Berikutnya (→)">→</button>
+    <button class="btn-pill" id="btn-hard-toggle" type="button" aria-pressed="false">📌 Tandai sulit</button></div>
   </div>
 
 </section>
@@ -784,10 +793,9 @@ footer{margin-top:40px;text-align:center;font-size:.8rem;line-height:1.9;color:v
   </div>
 
   <div class="card-controls">
-    <button class="btn-nav" id="verb-prev" type="button" title="Sebelumnya">←</button>
-    <button class="btn-pill" id="verb-shuffle" type="button">🔀 Acak</button>
-    <button class="btn-pill" id="verb-hard-toggle" type="button" aria-pressed="false">📌 Tandai sulit</button>
-    <button class="btn-nav" id="verb-next" type="button" title="Berikutnya">→</button>
+    <div class="card-nav-row"><button class="btn-nav" id="verb-prev" type="button" title="Sebelumnya" aria-label="Kartu sebelumnya">←</button><button class="btn-nav" id="verb-next" type="button" title="Berikutnya" aria-label="Kartu berikutnya">→</button></div>
+    <div class="card-extra-controls"><button class="btn-pill" id="verb-shuffle" type="button">🔀 Acak</button>
+    <button class="btn-pill" id="verb-hard-toggle" type="button" aria-pressed="false">📌 Tandai sulit</button></div>
   </div>
 </section>
 
@@ -827,9 +835,8 @@ footer{margin-top:40px;text-align:center;font-size:.8rem;line-height:1.9;color:v
     </div>
   </div>
   <div class="card-controls review-hidden" id="review-controls">
-    <button class="btn-nav" id="review-prev" type="button" title="Sebelumnya">←</button>
-    <button class="btn-pill" id="review-mastered" type="button">✅ Sudah hafal</button>
-    <button class="btn-nav" id="review-next" type="button" title="Berikutnya">→</button>
+    <div class="card-nav-row"><button class="btn-nav" id="review-prev" type="button" title="Sebelumnya" aria-label="Kartu sebelumnya">←</button><button class="btn-nav" id="review-next" type="button" title="Berikutnya" aria-label="Kartu berikutnya">→</button></div>
+    <div class="card-extra-controls"><button class="btn-pill" id="review-mastered" type="button">✅ Sudah hafal</button></div>
   </div>
 </section>
 

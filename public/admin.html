@@ -1,6 +1,6 @@
 <!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin NihonSekai</title>
 <style>body{background:#0e1a36;color:#f5f7fc;font-family:system-ui,sans-serif;max-width:640px;margin:auto;padding:16px}a{color:#ffb547}article{background:#16264a;border-radius:14px;padding:14px;margin:10px 0;overflow-wrap:anywhere}button{margin:8px 8px 0 0;padding:8px 14px;border:0;border-radius:10px;background:#ffb547;cursor:pointer}</style>
-<h1>Admin</h1><a href="/">Kembali</a><form id="add"><p><input id="em" type="email" required placeholder="Email anggota"> <input id="nm" placeholder="Nama (opsional)"> <button>Daftarkan</button></p></form><main id="list">Memuat...</main>
+<h1>Admin</h1><a href="/">Kembali</a> <button type="button" data-logout>Logout</button><form id="add"><p><input id="em" type="email" required placeholder="Email anggota"> <input id="nm" placeholder="Nama (opsional)"> <button>Daftarkan</button></p></form><main id="list">Memuat...</main>
 <script>
 const el = (t, x, p) => Object.assign(document.createElement(t), { textContent: x }, p);
 async function load() {
@@ -27,3 +27,5 @@ add.onsubmit = async e => {
 };
 load();
 </script>
+
+<script src="/auth.js"></script>

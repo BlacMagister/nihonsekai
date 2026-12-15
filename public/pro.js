@@ -11,9 +11,11 @@ const say = text => {
   const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = .85;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 };
-function sync() {
+async function sync() {
   const data = JSON.stringify({ ...P, hard: [...hardCardKeys] });
-  if (loaded && data !== saved) fetch('/api/progress', { method: 'POST', body: data, keepalive: true }).then(r => { if (r.ok) saved = data; });
+  if (loaded && data !== saved) {
+    try { const r = await fetch('/api/progress', { method: 'POST', body: data, keepalive: true }); if (r.ok) saved = data; } catch (_) {}
+  }
 }
 const touch = () => { const t = today(); if (P.day !== t) { P.streak = P.day === t - 1 ? P.streak + 1 : 1; P.day = t; } };
 function home() {
@@ -85,6 +87,7 @@ fetch('/api/progress').then(r => r.ok ? r.json() : null).then(d => {
   }
   loaded = true;
 });
+window.nsSaveProgress = sync;
 setInterval(sync, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) sync(); });
 })();
