@@ -68,7 +68,9 @@ export default {
     const url = new URL(req.url), path = url.pathname, post = req.method === 'POST';
     const sql = (q, ...v) => env.DB.prepare(q).bind(...v);
     const clean = v => String(v || '').trim().toLowerCase();
-    const admins = String(env.ADMIN_EMAILS || '').split(',').map(clean);
+    const admins = [...new Set(String(env.ADMIN_EMAILS || '').split(',').map(clean).filter(Boolean))];
+    // Keep configured administrators out of member queries without deleting their records.
+    const memberOnly = admins.length ? ` AND LOWER(TRIM(email)) NOT IN (${admins.map(() => '?').join(',')})` : '';
     const sid = readSid(req);
     const body = post ? (await req.json().catch(() => null)) || {} : {};
 
@@ -108,7 +110,7 @@ export default {
       return reply({});
     }
     if (path === '/api/me') return reply({ name: user.name, admin });
-    if (path === '/api/top') return reply({ top: (await sql('SELECT name, best FROM users WHERE banned=0 AND best>0 ORDER BY best DESC, at LIMIT 20').all()).results });
+    if (path === '/api/top') return reply({ top: (await sql('SELECT name, best FROM users WHERE banned=0 AND best>0' + memberOnly + ' ORDER BY best DESC, at LIMIT 20', ...admins).all()).results });
     if (post && path === '/api/logout') {
       return internal(env, user.email, 'logout', { sid });
     }
@@ -119,9 +121,11 @@ export default {
       return reply({});
     }
     if (!admin) return reply({ error: 'Khusus admin' }, 403);
-    if (path === '/api/admin/users') return reply({ users: (await sql('SELECT email, name, best, banned FROM users ORDER BY name LIMIT 1000').all()).results });
+    if (path === '/api/admin/users') return reply({ users: (await sql('SELECT email, name, best, banned FROM users WHERE 1=1' + memberOnly + ' ORDER BY name LIMIT 1000', ...admins).all()).results });
     if (post && path === '/api/admin/action') {
       const email = clean(body.email), action = body.action;
+      // This check runs before any database writes or socket revocation, including add.
+      if (admins.includes(email)) return reply({ error: 'Akun admin dilindungi dan tidak dapat diubah melalui pengelolaan anggota.' }, 403);
       const q = { kick: 'UPDATE users SET sid=NULL', ban: 'UPDATE users SET banned=1, sid=NULL', unban: 'UPDATE users SET banned=0', reset: 'UPDATE users SET best=0', delete: 'DELETE FROM users' };
       if (action === 'add') {
         if (!/^\S+@\S+\.\S+$/.test(email)) return reply({ error: 'Email tidak valid' }, 400);
