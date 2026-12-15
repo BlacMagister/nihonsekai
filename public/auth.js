@@ -39,28 +39,35 @@
     }
   }
   async function loadRank() {
+    const list = $('rank-list'); if (!list) return;
     try {
-      const { top = [] } = await api('top');
-      $('rank-list')?.replaceChildren(...top.map(u => el('li', `${u.name}: ${u.best} benar`)));
-    } catch (_) {}
+      const r = await api('top');
+      if (!r.ok || !Array.isArray(r.top)) throw Error('Peringkat belum tersedia');
+      list.replaceChildren(...r.top.map((u,i)=>{
+        const item=el('li','',{className:'rank-row'});
+        item.append(el('span',String(i+1),{className:'rank-pos'}),el('span',u.name||'Anggota',{className:'rank-name'}),el('span',`${u.best} benar`,{className:'rank-score'}));return item;
+      }));
+      if(!r.top.length)list.replaceChildren(el('li','Belum ada skor kuis.',{className:'rank-message'}));
+    } catch (_) {list.replaceChildren(el('li','Peringkat belum dapat dimuat. Buka kembali menu ini untuk mencoba lagi.',{className:'rank-message'}));}
+  }
+  function displayAccount(r) {
+    // Role comes only from authenticated server state; the Worker still protects /admin.
+    document.querySelectorAll('[data-admin-link]').forEach(n=>n.hidden=!r.admin);
+    const set=(id,text)=>{const n=$(id);if(n)n.textContent=text;};
+    set('menu-account-name',r.name||'Akun belajar');
+    set('account-avatar',String(r.name||'?').trim().charAt(0).toUpperCase()||'?');
+    set('account-name',r.name||'Anggota');set('account-role',r.admin?'Administrator':'Anggota NihonSekai');
+    const end=r.expiresAt;
+    if(r.admin||end==null){set('account-expiry',r.admin?'Akses administrator':'Tanpa batas');set('account-remaining','');}
+    else if(Number.isFinite(end)){set('account-expiry',new Date(end*1000).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'})+' WIB');set('account-remaining',`Sisa ${Math.max(0, Math.ceil((end-Date.now()/1000)/86400))} hari`);}
   }
   async function check() {
     if (leaving || loggingOut || checking) return checking;
     checking = (async () => {
       try {
         const r = await api('me');
-        if (!r.ok || leaving || (me && me.name === r.name && me.admin === r.admin)) return;
-        me = r;
-        const box = $('account');
-        if (!box) return;
-        const button = el('button', 'Logout', { className: 'btn-pill', type: 'button' });
-        button.dataset.logout = '';
-        box.replaceChildren(el('p', `Masuk sebagai ${me.name}`), button);
-        box.append(el('a', 'Request fitur ke admin', {
-          href: 'https://wa.me/6285719955269?text=' + encodeURIComponent('Halo admin, saya anggota NihonSekai dan ingin mengusulkan fitur.\nUsulan fitur: '),
-          target: '_blank', rel: 'noopener noreferrer', className: 'btn-pill'
-        }));
-        if (me.admin) box.append(el('a', 'Buka halaman admin', { href: '/admin' }));
+        if (!r.ok || leaving) return;
+        me = r;displayAccount(me);
       } catch (_) {}
     })();
     try { await checking; } finally { checking = null; }
@@ -97,4 +104,5 @@
   check();
   listen();
 })();
+
 
