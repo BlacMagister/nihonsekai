@@ -7,5 +7,8 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sesi"] }],
   "d1_databases": [{ "binding": "DB", "database_name": "nihonsekai", "database_id": "a88f0e29-793b-4de7-8dbc-83e8ec397fcf" }],
   "vars": { "ADMIN_EMAILS": "siapakitee@gmail.com" },
+  "keep_vars": true,
+  "secrets": { "required": ["ADMIN_KEY"] },
+  "build": { "command": "node verify-production.mjs" },
   "routes": [{ "pattern": "nihonsekai.my.id", "custom_domain": true }]
 }
