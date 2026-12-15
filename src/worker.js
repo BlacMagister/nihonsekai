@@ -4,6 +4,19 @@ const internal = (env, email, action, data = {}) => room(env, email).fetch('http
 const cookie = (v, age) => ({ 'Set-Cookie': `sid=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}` });
 const room = (env, email) => env.SESI.get(env.SESI.idFromName(email));
 const kick = (env, email) => internal(env, email, 'kick');
+const now = () => Math.floor(Date.now() / 1000);
+const POLICY_ROOM = '__nihonsekai_member_access_v1__';
+const expired = until => Number.isFinite(until) && until <= now();
+const adminEmails = env => [...new Set(String(env.ADMIN_EMAILS || '').split(',').map(v => v.trim().toLowerCase()).filter(Boolean))];
+const policy = async (env, action, data = {}) => {
+  const r = await internal(env, POLICY_ROOM, 'policy-' + action, data);
+  if (!r.ok) throw new Error('Pengaturan masa aktif tidak tersedia');
+  return r.json();
+};
+const validDays = days => Number.isInteger(days) && days >= 1 && days <= 3650;
+const getUntil = async (env, email) => adminEmails(env).includes(email) ? null : (await policy(env, 'get', { member: email })).until;
+const expiryMessage = 'Masa aktif akses sudah berakhir. Hubungi admin untuk memperpanjang.';
+
 
 // One room per email serializes session changes and closes revoked connections.
 export class Sesi {
@@ -23,19 +36,64 @@ export class Sesi {
   }
   async handle(req) {
     const action = new URL(req.url).pathname;
+    // Only internal Worker calls can reach a Durable Object. Dedicated instance stores
+    // optional expiry metadata; old member records without a setting are unlimited.
+    if (action.startsWith('/policy-') && req.method === 'POST') {
+      const { member, until } = await req.json();
+      if (action === '/policy-list') {
+        const values = await this.ctx.storage.list({ prefix: 'member:' });
+        return reply({ entries: [...values].map(([key, value]) => [key.slice(7), value]) });
+      }
+      if (typeof member !== 'string' || adminEmails(this.env).includes(member)) return reply({error:'Akun tidak valid'},400);
+      const key = 'member:' + member;
+      if (action === '/policy-get') return reply({until: (await this.ctx.storage.get(key)) ?? null});
+      if (action === '/policy-set') {
+        if (until !== null && (!Number.isSafeInteger(until) || until <= 0)) return reply({error:'Masa aktif tidak valid'},400);
+        if (until === null) await this.ctx.storage.delete(key);
+        else await this.ctx.storage.put(key, until);
+        return reply({});
+      }
+      return reply({error:'Tidak ditemukan'},404);
+    }
     const sql = (q, ...v) => this.env.DB.prepare(q).bind(...v);
     if (action === '/live' && req.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
       const email = req.headers.get('X-Sesi-Email'), sid = req.headers.get('X-Sesi-Id');
       if (!sid || !await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0', email, sid).first())
         return reply({ error: 'Sesi berakhir' }, 401);
+      if (expired(await getUntil(this.env, email))) return reply({error: expiryMessage}, 401);
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
       server.serializeAttachment({ sid });
       return new Response(null, { status: 101, webSocket: client });
     }
     if (req.method !== 'POST') return reply({ error: 'Metode tidak valid' }, 405);
-    const { email, sid } = await req.json();
+    const { email, sid, name, days, mode } = await req.json();
+    if (action === '/member-add' || action === '/member-duration') {
+      if (adminEmails(this.env).includes(email)) return reply({ error:'Akun admin dilindungi.' },403);
+      const exists = await sql('SELECT email FROM users WHERE email=?', email).first();
+      if (action === '/member-add' && exists) return reply({ error:'Email sudah terdaftar. Akses tidak diubah.' },409);
+      if (action === '/member-duration' && !exists) return reply({ error:'Anggota tidak ditemukan.' },404);
+      if (!['unlimited','replace','extend'].includes(mode) || (mode !== 'unlimited' && !validDays(days)) || (action === '/member-add' && mode === 'extend')) return reply({error:'Pilih 1–3650 hari atau tanpa batas.'},400);
+      const old = await getUntil(this.env, email);
+      const until = mode === 'unlimited' ? null : (mode === 'extend' ? Math.max(now(), old ?? 0) : now()) + days * 86400;
+      // Revoke any stale session before reactivation. Never alter score or progress.
+      if (exists && expired(old)) {
+        await sql('UPDATE users SET sid=NULL WHERE email=?', email).run();
+        this.closeSockets();
+      }
+      await policy(this.env, 'set', {member:email, until});
+      if (!exists) await sql('INSERT INTO users(email,name) VALUES(?1,?2)', email, name).run();
+      return reply({until});
+    }
+    if (action === '/expire') {
+      if (expired(await getUntil(this.env, email))) {
+        const row = await sql('UPDATE users SET sid=NULL WHERE email=? AND sid=? RETURNING email', email, sid).first();
+        if (row) this.closeSockets();
+      }
+      return reply({});
+    }
     if (action === '/login') {
+      if (expired(await getUntil(this.env, email))) return reply({error:expiryMessage},403,cookie('',0));
       const next = crypto.randomUUID();
       // NULL = available; the existing cookie = same browser; different cookie = revoke both.
       const row = await sql(
@@ -68,7 +126,7 @@ export default {
     const url = new URL(req.url), path = url.pathname, post = req.method === 'POST';
     const sql = (q, ...v) => env.DB.prepare(q).bind(...v);
     const clean = v => String(v || '').trim().toLowerCase();
-    const admins = [...new Set(String(env.ADMIN_EMAILS || '').split(',').map(clean).filter(Boolean))];
+    const admins = adminEmails(env);
     // Keep configured administrators out of member queries without deleting their records.
     const memberOnly = admins.length ? ` AND LOWER(TRIM(email)) NOT IN (${admins.map(() => '?').join(',')})` : '';
     const sid = readSid(req);
@@ -84,8 +142,17 @@ export default {
       return internal(env, email, 'login', { sid });
     }
 
-    const user = sid && await sql('SELECT * FROM users WHERE sid=? AND banned=0', sid).first();
+    let user = sid && await sql('SELECT * FROM users WHERE sid=? AND banned=0', sid).first();
     const admin = user && admins.includes(user.email);
+    let until = null;
+    if (user && !admin) {
+      until = await getUntil(env, user.email);
+      if (expired(until)) {
+        await internal(env, user.email, 'expire', {sid});
+        if (path.startsWith('/api/')) return reply({error:expiryMessage,expired:true},401,cookie('',0));
+        user = null;
+      }
+    }
 
     if (!path.startsWith('/api/')) {
       if (path === '/favicon.svg' || path === '/robots.txt') return env.ASSETS.fetch(req);
@@ -109,7 +176,7 @@ export default {
       await sql('INSERT INTO progress(email,data) VALUES(?1,?2) ON CONFLICT(email) DO UPDATE SET data=?2', user.email, data).run();
       return reply({});
     }
-    if (path === '/api/me') return reply({ name: user.name, admin });
+    if (path === '/api/me') return reply({ name: user.name, admin, expiresAt: until });
     if (path === '/api/top') return reply({ top: (await sql('SELECT name, best FROM users WHERE banned=0 AND best>0' + memberOnly + ' ORDER BY best DESC, at LIMIT 20', ...admins).all()).results });
     if (post && path === '/api/logout') {
       return internal(env, user.email, 'logout', { sid });
@@ -121,7 +188,11 @@ export default {
       return reply({});
     }
     if (!admin) return reply({ error: 'Khusus admin' }, 403);
-    if (path === '/api/admin/users') return reply({ users: (await sql('SELECT email, name, best, banned FROM users WHERE 1=1' + memberOnly + ' ORDER BY name LIMIT 1000', ...admins).all()).results });
+    if (path === '/api/admin/users') {
+      const rows = (await sql('SELECT email, name, best, banned, sid IS NOT NULL AS hasSession FROM users WHERE 1=1' + memberOnly + ' ORDER BY name LIMIT 1000', ...admins).all()).results;
+      const entries = new Map((await policy(env, 'list')).entries);
+      return reply({accessVersion:1,users: rows.map(u => ({...u, expiresAt: entries.get(u.email) ?? null}))});
+    }
     if (post && path === '/api/admin/action') {
       const email = clean(body.email), action = body.action;
       // This check runs before any database writes or socket revocation, including add.
@@ -129,7 +200,10 @@ export default {
       const q = { kick: 'UPDATE users SET sid=NULL', ban: 'UPDATE users SET banned=1, sid=NULL', unban: 'UPDATE users SET banned=0', reset: 'UPDATE users SET best=0', delete: 'DELETE FROM users' };
       if (action === 'add') {
         if (!/^\S+@\S+\.\S+$/.test(email)) return reply({ error: 'Email tidak valid' }, 400);
-        await sql('INSERT OR IGNORE INTO users(email,name) VALUES(?1,?2)', email, String(body.name || '').trim() || email.split('@')[0]).run();
+        const mode = body.mode ?? 'unlimited';
+        return internal(env, email, 'member-add', { name: String(body.name || '').trim().slice(0,120) || email.split('@')[0], mode, days:body.days });
+      } else if (action === 'duration') {
+        return internal(env, email, 'member-duration', { mode:body.mode, days:body.days });
       } else if (Object.hasOwn(q, action)) {
         await sql(`${q[action]} WHERE email=?`, email).run();
         if (['kick', 'ban', 'delete'].includes(action)) await kick(env, email);
@@ -139,3 +213,4 @@ export default {
     return reply({ error: 'Tidak ditemukan' }, 404);
   }
 };
+
