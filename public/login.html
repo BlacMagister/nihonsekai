@@ -1,18 +1,22 @@
 <!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Masuk — NihonSekai</title><link rel="icon" href="/favicon.svg">
-<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px 0;background:#0e1a36;color:#f5f7fc;font-family:system-ui,sans-serif}form{width:min(88vw,360px);display:grid;gap:12px;text-align:center}h1{color:#ffb547;margin:0}input,button{font:inherit;padding:13px;border-radius:12px;border:1px solid #3a4c7c;background:#16264a;color:inherit}button{background:#ffb547;color:#0e1a36;font-weight:700;border:0}a{color:#4fd1a5}</style>
-<form id="f"><h1>日本世界</h1><p id="msg" role="status">Masuk dengan email yang sudah didaftarkan admin.</p>
-<input id="email" type="email" required autocomplete="email" placeholder="Email kamu"><input id="key" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN admin" aria-label="PIN admin" hidden>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:28px 16px;background:radial-gradient(circle at 20% 10%,#1d3d72 0,#0e1a36 42%,#080f25 100%);color:#f5f7fc;font-family:system-ui,sans-serif;overflow-x:hidden}.orb{position:fixed;width:260px;height:260px;border-radius:50%;background:linear-gradient(135deg,#ffb54755,#4fd1a533);filter:blur(2px);animation:float 8s ease-in-out infinite;pointer-events:none}.orb.one{top:-100px;right:-70px}.orb.two{bottom:-130px;left:-90px;animation-delay:-3s}form{position:relative;width:min(92vw,390px);display:grid;gap:14px;text-align:center;padding:30px 24px 24px;border:1px solid #ffffff20;border-radius:26px;background:#101f40cc;box-shadow:0 24px 70px #0008;backdrop-filter:blur(18px);animation:rise .7s ease both}h1{color:#ffca68;margin:0;font-size:2.2rem;letter-spacing:.04em}h1 span{display:block;color:#f5f7fc;font-size:.9rem;font-weight:500;letter-spacing:.18em;margin-top:5px;opacity:.75}p{line-height:1.5;color:#cbd7ef;margin:0}.access{display:grid;gap:9px;text-align:left;margin:4px 0 2px;padding:16px;border-radius:18px;background:#ffffff0b;border:1px solid #ffffff12}.access strong{color:#ffca68;font-size:1.05rem}.access div{display:flex;gap:9px;align-items:flex-start;color:#dbe5fa;font-size:.92rem}.access i{color:#4fd1a5;font-style:normal}input,button{font:inherit;padding:13px;border-radius:13px;border:1px solid #3a4c7c;background:#16264a;color:inherit}input:focus{outline:2px solid #4fd1a5;border-color:transparent}button{background:linear-gradient(135deg,#ffca68,#ff9d3e);color:#101a32;font-weight:800;border:0;cursor:pointer;transition:transform .2s,box-shadow .2s}button:hover{transform:translateY(-2px);box-shadow:0 8px 22px #ffb54744}.links{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}a{color:#66e0b7;text-decoration:none;font-size:.9rem}a:hover{text-decoration:underline}@keyframes float{50%{transform:translate(18px,-22px) scale(1.08)}}@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*,.orb{animation:none!important;transition:none!important}}
+</style>
+<div class="orb one"></div><div class="orb two"></div>
+<form id="f"><h1>日本世界<span>NIHON SEKAI</span></h1><p id="msg" role="status">Masuk untuk mulai belajar bahasa Jepang dengan lebih terarah.</p>
+<input id="email" type="email" required autocomplete="email" placeholder="Email kamu">
+<input id="key" type="password" placeholder="Kunci admin" hidden>
 <button>Masuk</button>
-<h2>Akses Rp10.000</h2><ul style="text-align:left;line-height:1.8;margin:0"><li>613 kanji dan kata kerja</li><li>Ulangan pintar dan latihan ujian berwaktu</li><li>Suara bacaan (tergantung dukungan HP)</li><li>Progres tersimpan dan peringkat kuis</li><li>1 akun untuk 1 perangkat aktif</li></ul>
-<a href="https://wa.me/6285719955269?text=Halo%20admin%2C%20saya%20mau%20beli%20akses%20NihonSekai.%20Email%20saya%3A%20" target="_blank" rel="noopener">Beli akses via WhatsApp</a></form>
+<section class="access"><strong>Fitur akses NihonSekai</strong><div><i>✦</i><span>613 kanji dan kata kerja untuk latihan harian</span></div><div><i>✦</i><span>Ulangan pintar dan simulasi ujian berwaktu</span></div><div><i>✦</i><span>Suara bacaan, sesuai dukungan perangkat</span></div><div><i>✦</i><span>Progres belajar tersimpan dan peringkat kuis</span></div><div><i>✦</i><span>Satu akun untuk satu perangkat aktif</span></div></section>
+<div class="links"><a href="https://wa.me/6285719955269?text=Halo%20admin%2C%20saya%20mau%20membeli%20akses%20NihonSekai.%20Email%20saya%3A%20" target="_blank" rel="noopener">Beli akses</a><a href="https://wa.me/6285719955269?text=Halo%20admin%2C%20saya%20ingin%20request%20fitur%20untuk%20NihonSekai.%20Usulan%20fitur%3A%20" target="_blank" rel="noopener">Request fitur ke admin</a></div></form>
 <script>
-if (location.search.includes('keluar')) msg.textContent = 'Kamu dikeluarkan: akun ini masuk di perangkat lain atau diakhiri admin.';email.addEventListener('input', () => { key.hidden = true; key.required = false; key.value = ''; msg.textContent = 'Masuk dengan email yang sudah didaftarkan admin.'; });
+if (location.search.includes('keluar')) msg.textContent = 'Kamu dikeluarkan: akun ini masuk di perangkat lain atau diakhiri admin.';
 f.onsubmit = async e => {
   e.preventDefault();
   const r = await fetch('/api/login', { method: 'POST', body: JSON.stringify({ email: email.value, key: key.value }) });
   if (r.ok) return location.replace('/');
   const d = await r.json();
   msg.textContent = d.error;
-  if (d.needKey) { msg.textContent = 'Masukkan PIN admin yang benar.'; key.hidden = false; key.required = true; key.value = ''; key.focus(); }
+  if (d.needKey) { key.hidden = false; key.focus(); }
 };
 </script>
