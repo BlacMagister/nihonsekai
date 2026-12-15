@@ -15,6 +15,10 @@ async function check() {
   me = r;
   const box = $('account');
   box.replaceChildren(el('p', `Masuk sebagai ${me.name}`), el('button', 'Keluar', { className: 'btn-pill', onclick: async () => { await api('logout', {}); location.replace('/'); } }));
+  box.append(el('a', 'Request fitur ke admin', {
+    href: 'https://wa.me/6285719955269?text=' + encodeURIComponent('Halo admin, saya anggota NihonSekai dan ingin mengusulkan fitur.\nUsulan fitur: '),
+    target: '_blank', rel: 'noopener noreferrer', className: 'btn-pill'
+  }));
   if (me.admin) box.append(el('a', 'Buka halaman admin', { href: '/admin' }));
 }
 function listen() {

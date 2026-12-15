@@ -5,18 +5,29 @@
 <div class="orb one"></div><div class="orb two"></div>
 <form id="f"><h1>日本世界<span>NIHON SEKAI</span></h1><p id="msg" role="status">Masuk untuk mulai belajar bahasa Jepang dengan lebih terarah.</p>
 <input id="email" type="email" required autocomplete="email" placeholder="Email kamu">
-<input id="key" type="password" placeholder="Kunci admin" hidden>
+<input id="key" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN admin" aria-label="PIN admin" hidden>
 <button>Masuk</button>
 <section class="access"><strong>Fitur akses NihonSekai</strong><div><i>✦</i><span>613 kanji dan kata kerja untuk latihan harian</span></div><div><i>✦</i><span>Ulangan pintar dan simulasi ujian berwaktu</span></div><div><i>✦</i><span>Suara bacaan, sesuai dukungan perangkat</span></div><div><i>✦</i><span>Progres belajar tersimpan dan peringkat kuis</span></div><div><i>✦</i><span>Satu akun untuk satu perangkat aktif</span></div></section>
-<div class="links"><a href="https://wa.me/6285719955269?text=Halo%20admin%2C%20saya%20mau%20membeli%20akses%20NihonSekai.%20Email%20saya%3A%20" target="_blank" rel="noopener">Beli akses</a><a href="https://wa.me/6285719955269?text=Halo%20admin%2C%20saya%20ingin%20request%20fitur%20untuk%20NihonSekai.%20Usulan%20fitur%3A%20" target="_blank" rel="noopener">Request fitur ke admin</a></div></form>
+<p class="member-note" style="font-size:.84rem;color:#b9c8e6">Setelah akses aktif, kamu bisa mengusulkan fitur langsung kepada admin.</p>
+<div class="links"><a href="https://wa.me/6285719955269?text=Halo%20admin%2C%20saya%20mau%20membeli%20akses%20NihonSekai.%20Email%20saya%3A%20" target="_blank" rel="noopener">Beli akses</a></div></form>
 <script>
-if (location.search.includes('keluar')) msg.textContent = 'Kamu dikeluarkan: akun ini masuk di perangkat lain atau diakhiri admin.';
-f.onsubmit = async e => {
+const form = document.getElementById('f'), emailInput = document.getElementById('email'), pin = document.getElementById('key'), status = document.getElementById('msg'), submit = form.querySelector('button');
+const intro = 'Masuk untuk mulai belajar bahasa Jepang dengan lebih terarah.';
+if (location.search.includes('keluar')) status.textContent = 'Kamu dikeluarkan: akun ini masuk di perangkat lain atau diakhiri admin.';
+emailInput.addEventListener('input', () => { pin.hidden = true; pin.required = false; pin.value = ''; status.textContent = intro; });
+form.onsubmit = async e => {
   e.preventDefault();
-  const r = await fetch('/api/login', { method: 'POST', body: JSON.stringify({ email: email.value, key: key.value }) });
-  if (r.ok) return location.replace('/');
-  const d = await r.json();
-  msg.textContent = d.error;
-  if (d.needKey) { key.hidden = false; key.focus(); }
+  const address = emailInput.value;
+  submit.disabled = true;
+  try {
+    const r = await fetch('/api/login', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ email: address, key: pin.value }) });
+    if (r.ok) return location.replace('/');
+    const d = await r.json();
+    if (emailInput.value !== address) return;
+    status.textContent = d.needKey ? 'Masukkan PIN admin yang benar.' : (d.error || 'Gagal masuk. Silakan coba lagi.');
+    if (d.needKey) { pin.hidden = false; pin.required = true; pin.value = ''; pin.focus(); }
+  } catch (_) {
+    status.textContent = 'Koneksi bermasalah. Silakan coba lagi.';
+  } finally { submit.disabled = false; }
 };
 </script>
