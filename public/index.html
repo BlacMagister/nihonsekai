@@ -720,19 +720,65 @@ footer{margin-top:40px;text-align:center;font-size:.8rem;line-height:1.9;color:v
 .kana-notes strong{color:var(--text);font-size:.88rem}
 .kana-notes ul{padding-left:17px;margin-top:5px;display:grid;gap:5px}
 @media(max-width:360px){.kana-sheet{padding:12px 6px}.kana-table{border-spacing:2px}.kana-table .kana-rowlabel{width:20px}.kana-cell{min-height:54px}.kana-cell strong{font-size:1.4rem}.kana-cell small{font-size:.62rem}.kana-switch button{font-size:.76rem}}
+/* Compact navigation: the learning content is the focus, not a wall of menu tiles. */
+body{padding-bottom:calc(106px + env(safe-area-inset-bottom,0px))}
+header.ns-top{padding:13px 5px 15px;margin:0 0 12px;border-bottom:1px solid #ffffff12;animation:none}
+.ns-brand{flex-direction:row;align-items:center;gap:9px}
+.ns-brand b{font-size:1.08rem;letter-spacing:.025em}
+.ns-brand span{font-size:.88rem;letter-spacing:-.015em;color:var(--text)}
+.ns-header-actions{flex:0 1 auto;gap:7px}
+.ns-current{width:min(100%,520px);margin:0 0 12px;display:flex;align-items:baseline;gap:8px;min-height:24px;color:var(--text-muted);font-size:.78rem}
+.ns-current b{color:var(--text);font-size:1rem;font-weight:800}
+.ns-current .ns-current-line{height:1px;flex:1;background:#ffffff12}
+.ns-current[hidden]{display:none!important}
+.tabs.ns-dock{position:fixed;z-index:80;bottom:0;left:50%;transform:translateX(-50%);margin:0;width:min(100%,600px);max-width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));border:1px solid #31466b;border-bottom:0;background:#111f3a;border-radius:22px 22px 0 0;box-shadow:0 -10px 34px #030b2040;animation:none}
+.tabs.ns-dock .tab-btn,.tabs.ns-dock .dock-more{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:0;border-radius:13px;width:100%;min-height:59px;padding:7px 2px;background:transparent;color:#a9b7d8;font-size:.69rem;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center;line-height:1.2}
+.tabs.ns-dock .tab-btn[hidden]{display:none!important}
+.tabs.ns-dock .tab-btn.active,.tabs.ns-dock .dock-more.current{background:#ffb54715;color:var(--gold);box-shadow:none}
+.tabs.ns-dock .tab-btn.active:before,.tabs.ns-dock .dock-more.current:before{content:"";position:absolute;top:3px;left:calc(50% - 9px);width:18px;height:2px;border-radius:2px;background:var(--gold)}
+.dock-icon{display:grid;place-items:center;min-height:23px;font-size:1.35rem;line-height:1;font-family:'Zen Kaku Gothic New',sans-serif;font-weight:800}
+.dock-icon.kana{font-size:1.18rem;letter-spacing:-.12em}
+.dock-more .dock-icon{font-size:1.6rem}
+#ns-menu{background:#030817b8;backdrop-filter:blur(3px)}
+#ns-menu aside{width:min(92vw,380px);padding:20px 18px max(24px,env(safe-area-inset-bottom));gap:19px;background:#14233f;border-left:1px solid #35466a;box-shadow:-20px 0 60px #0005}
+#ns-menu .menu-heading{position:sticky;top:0;z-index:2;padding:8px 0 12px;background:#14233f;border-bottom:1px solid #ffffff12}
+#ns-menu .menu-heading strong{font-size:1.15rem}
+#ns-menu .menu-heading small{line-height:1.4}
+#ns-menu #ns-close{background:#263650;border:1px solid #ffffff12;border-radius:50%;width:42px;min-height:42px;font-size:1.1rem}
+#ns-menu .menu-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ns-menu .menu-label{grid-column:1/-1;font-size:.66rem;color:#a9b7d8;letter-spacing:.11em;margin:0 0 1px}
+#ns-menu .menu-group button[data-go],#ns-menu .menu-group a.ns-wa,#ns-menu .menu-group button[data-logout]{position:relative;display:flex;align-items:center;gap:9px;text-align:left;min-height:53px;padding:9px 10px;background:#1c3053;border:1px solid #ffffff0b;border-radius:13px;color:var(--text);font-size:.77rem;font-weight:650;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+#ns-menu .menu-group button[data-go] .menu-icon,#ns-menu .menu-group a.ns-wa .menu-icon,#ns-menu .menu-group button[data-logout] .menu-icon{flex:0 0 31px;width:31px;height:31px;border-radius:9px;display:grid;place-items:center;background:#ffffff09;color:#e5edff;font:700 1.05rem/1 'Zen Kaku Gothic New',sans-serif}
+#ns-menu .menu-group button.current{background:#ffb54713;border-color:#ffb5476b;color:var(--gold)}
+#ns-menu .menu-group button.current .menu-icon{color:var(--gold);background:#ffb5471a}
+#ns-menu .menu-group button[data-logout]{color:#ffb4b4;background:#ff71710b;border-color:#ff8c8c26}
+#ns-menu .menu-group .menu-admin{grid-column:1/-1;min-height:48px}
+#ns-menu .menu-group .ns-wa{grid-column:1/-1}
+@media (max-width:600px){
+  #ns-menu aside{top:auto;left:0;right:0;bottom:0;width:100%;max-height:88vh;max-height:88dvh;border:1px solid #35466a;border-bottom:0;border-radius:24px 24px 0 0;transform:translateY(100%);padding:8px 15px calc(19px + env(safe-area-inset-bottom,0px));overscroll-behavior-y:contain}
+  #ns-menu.open aside{transform:none}
+  #ns-menu aside::before{content:"";display:block;width:36px;height:4px;border-radius:4px;background:#647394;margin:2px auto 0;flex:none}
+  #ns-menu .menu-heading{padding:5px 0 12px}
+}
+@media (max-width:350px){
+ .ns-brand{gap:5px}.ns-brand b{font-size:.9rem}.ns-brand span{font-size:.76rem}
+ #ns-menu .menu-group button[data-go]{padding:8px 6px;gap:6px;font-size:.72rem}
+ .tabs.ns-dock{padding-inline:5px;gap:2px}.tabs.ns-dock .tab-btn,.tabs.ns-dock .dock-more{font-size:.64rem}
+}
+@media(prefers-reduced-motion:reduce){.tabs.ns-dock,#ns-menu,#ns-menu aside{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <header class="ns-top"><a class="ns-brand" href="./"><b lang="ja">日本世界</b><span>NihonSekai</span></a>
-<div class="ns-header-actions"><button id="ns-open" type="button" aria-expanded="false" aria-controls="ns-menu">☰ Menu</button></div></header>
-<div class="ns-hero"><div><h1>Belajar bahasa Jepang.</h1><p>Latihan kanji dan kosakata, selangkah setiap hari.</p></div><span class="hero-kanji" aria-hidden="true">学</span></div>
+<div class="ns-header-actions"></div></header>
+<div class="ns-current" id="ns-current" aria-live="polite"><b id="ns-current-name">Flashcard</b><span class="ns-current-line" aria-hidden="true"></span></div>
 <div id="ns-menu" inert aria-hidden="true"><aside aria-label="Menu utama" role="dialog" aria-modal="true"><div class="menu-heading"><div><strong>NihonSekai</strong><small id="menu-account-name">Akun belajar</small></div><button id="ns-close" type="button" aria-label="Tutup menu">✕</button></div>
 
-<div class="menu-group"><span class="menu-label">Belajar</span><button type="button" data-go="flashcard"><span aria-hidden="true">📖</span>Flashcard</button><button type="button" data-go="verbs"><span aria-hidden="true">📝</span>Kata kerja</button><button type="button" data-go="list"><span aria-hidden="true">📋</span>Kosakata</button><button type="button" data-go="kana"><span aria-hidden="true" lang="ja">あ</span>Hiragana &amp; Katakana</button><button type="button" data-go="review"><span aria-hidden="true">📌</span>Kartu sulit</button></div>
-<div class="menu-group"><span class="menu-label">Latihan &amp; hasil</span><button type="button" data-go="quiz"><span aria-hidden="true">🧠</span>Kuis</button><button type="button" data-go="latihan"><span aria-hidden="true">🎯</span>Latihan</button><button type="button" data-go="rank"><span aria-hidden="true">🏆</span>Peringkat</button></div>
-<div class="menu-group"><span class="menu-label">Akun &amp; bantuan</span><button type="button" data-go="account"><span aria-hidden="true">👤</span>Akun</button><a class="ns-wa" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20mau%20kasih%20saran%20%2F%20lapor%20bug%3A%20" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">✦</span> Request fitur / bantuan</a><button type="button" data-logout><span aria-hidden="true">↪</span>Logout</button></div></aside></div>
-<nav class="tabs" aria-label="Navigasi belajar"><button type="button" class="tab-btn active" data-tab="flashcard" aria-pressed="true"><span class="tab-icon" aria-hidden="true">📖</span><span>Flashcard</span></button><button type="button" class="tab-btn" data-tab="verbs" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📝</span><span>Kata kerja</span></button><button type="button" class="tab-btn" data-tab="list" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📋</span><span>Kosakata</span></button><button type="button" class="tab-btn" data-tab="kana" aria-pressed="false"><span class="tab-icon" aria-hidden="true" lang="ja">あア</span><span>Hiragana &amp; Katakana</span></button><button type="button" class="tab-btn" data-tab="review" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📌</span><span>Kartu sulit</span></button><button type="button" class="tab-btn" data-tab="quiz" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🧠</span><span>Kuis</span></button><button type="button" class="tab-btn" data-tab="latihan" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🎯</span><span>Latihan</span></button><button type="button" class="tab-btn" data-tab="rank" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🏆</span><span>Peringkat</span></button><button type="button" class="tab-btn" data-tab="account" aria-pressed="false"><span class="tab-icon" aria-hidden="true">👤</span><span>Akun</span></button></nav>
+<div class="menu-group"><span class="menu-label">Belajar</span><button type="button" data-go="flashcard"><span class="menu-icon" aria-hidden="true">▤</span><span>Flashcard</span></button><button type="button" data-go="verbs"><span class="menu-icon" aria-hidden="true">動</span><span>Kata kerja</span></button><button type="button" data-go="list"><span class="menu-icon" aria-hidden="true">語</span><span>Kosakata</span></button><button type="button" data-go="kana"><span class="menu-icon" aria-hidden="true">あ</span><span>Hiragana &amp; Katakana</span></button><button type="button" data-go="review"><span class="menu-icon" aria-hidden="true">☆</span><span>Kartu sulit</span></button></div>
+<div class="menu-group"><span class="menu-label">Latihan &amp; hasil</span><button type="button" data-go="quiz"><span class="menu-icon" aria-hidden="true">◇</span><span>Kuis</span></button><button type="button" data-go="latihan"><span class="menu-icon" aria-hidden="true">✓</span><span>Latihan</span></button><button type="button" data-go="rank"><span class="menu-icon" aria-hidden="true">🏆</span><span>Peringkat</span></button></div>
+<div class="menu-group"><span class="menu-label">Akun &amp; bantuan</span><button type="button" data-go="account"><span class="menu-icon" aria-hidden="true">人</span><span>Akun</span></button><a class="ns-wa" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20mau%20kasih%20saran%20%2F%20lapor%20bug%3A%20" target="_blank" rel="noopener noreferrer"><span class="menu-icon" aria-hidden="true">✦</span><span>Request fitur / bantuan</span></a><button type="button" data-logout><span class="menu-icon" aria-hidden="true">↪</span><span>Logout</span></button></div></aside></div>
+<nav class="tabs ns-dock" aria-label="Navigasi utama"><button type="button" class="tab-btn active" data-tab="flashcard" aria-pressed="true"><span class="dock-icon" aria-hidden="true">▤</span><span>Flashcard</span></button><button type="button" class="tab-btn" data-tab="kana" aria-pressed="false"><span class="dock-icon kana" aria-hidden="true">あア</span><span>Kana</span></button><button type="button" class="tab-btn" data-tab="quiz" aria-pressed="false"><span class="dock-icon" aria-hidden="true">◇</span><span>Kuis</span></button><button type="button" id="ns-open" class="dock-more" aria-expanded="false" aria-controls="ns-menu"><span class="dock-icon" aria-hidden="true">≡</span><span>Lainnya</span></button><button hidden type="button" class="tab-btn" data-tab="verbs" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📝</span><span>Kata kerja</span></button><button hidden type="button" class="tab-btn" data-tab="list" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📋</span><span>Kosakata</span></button><button hidden type="button" class="tab-btn" data-tab="review" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📌</span><span>Kartu sulit</span></button><button hidden type="button" class="tab-btn" data-tab="latihan" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🎯</span><span>Latihan</span></button><button hidden type="button" class="tab-btn" data-tab="rank" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🏆</span><span>Peringkat</span></button><button hidden type="button" class="tab-btn" data-tab="account" aria-pressed="false"><span class="tab-icon" aria-hidden="true">👤</span><span>Akun</span></button></nav>
 
 <!-- ═══ FLASHCARD VIEW ═══ -->
 <section class="view active" id="view-flashcard">
@@ -1878,6 +1924,12 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.setAttribute('aria-pressed','true');
     if (btn.dataset.tab !== 'flashcard') stopAutoFlip();
     document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+    const names={flashcard:'Flashcard',verbs:'Kata kerja',list:'Kosakata',kana:'Hiragana & Katakana',review:'Kartu sulit',quiz:'Kuis',latihan:'Latihan',rank:'Peringkat',account:'Akun'};
+    document.getElementById('ns-current-name').textContent=names[btn.dataset.tab];
+    document.getElementById('ns-open').classList.toggle('current',btn.hidden);
+    // The other views already have a title; keep only the compact label on the flashcard/list/quiz views.
+    document.getElementById('ns-current').hidden=!['flashcard','quiz','list','latihan'].includes(btn.dataset.tab);
+    window.scrollTo({top:0,behavior:'instant'});
     if (btn.dataset.tab === 'review') renderReviewCard();
   });
 });
@@ -2320,6 +2372,7 @@ renderQuizQuestion();
 <script src="./pro.js"></script>
 </body>
 </html>
+
 
 
 
