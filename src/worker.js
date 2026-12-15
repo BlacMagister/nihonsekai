@@ -1,7 +1,24 @@
-const reply = (data, status = 200, headers) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+const reply = (data, status = 200, headers) => {
+  const h = new Headers(headers);
+  h.set('Cache-Control', 'no-store');
+  return Response.json(data, { status, headers: h });
+};
 const readSid = req => /(?:^|;\s*)sid=([\w-]+)/.exec(req.headers.get('Cookie') || '')?.[1] || '';
 const internal = (env, email, action, data = {}) => room(env, email).fetch('https://sesi/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, ...data }) });
-const cookie = (v, age) => ({ 'Set-Cookie': `sid=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}` });
+// The browser identity survives logout; it is never sufficient for access to an API.
+const devicePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const readDevice = req => {
+  const v = /(?:^|;\s*)ns_device=([\w-]+)/.exec(req.headers.get('Cookie') || '')?.[1] || '';
+  return devicePattern.test(v) ? v : '';
+};
+const deviceCookie = v => `ns_device=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`;
+const cookie = (v, age, device = '') => {
+  const h = new Headers();
+  h.append('Set-Cookie', `sid=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`);
+  if (device) h.append('Set-Cookie', deviceCookie(device));
+  return h;
+};
+const DEVICE_KEY = 'session:browser:v1';
 const room = (env, email) => env.SESI.get(env.SESI.idFromName(email));
 const kick = (env, email) => internal(env, email, 'kick');
 const now = () => Math.floor(Date.now() / 1000);
@@ -94,7 +111,7 @@ export class Sesi {
       return new Response(null, { status: 101, webSocket: client });
     }
     if (req.method !== 'POST') return reply({ error: 'Metode tidak valid' }, 405);
-    const { email, sid, name, days, mode, username } = await req.json();
+    const { email, sid, name, days, mode, username, device } = await req.json();
     if (action === '/member-username') {
       if(adminEmails(this.env).includes(email))return reply({error:'Khusus anggota.'},403);
       if(!sid||!await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0',email,sid).first())return reply({error:'Sesi berakhir'},401);
@@ -125,24 +142,43 @@ export class Sesi {
       }
       return reply({});
     }
+    if (action === '/bind-device') {
+      // Upgrade legacy sessions lazily, only when an existing SID proves access.
+      if (!sid || !await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0', email, sid).first())
+        return reply({error:'Sesi berakhir'},401);
+      const binding = await this.ctx.storage.get(DEVICE_KEY);
+      const id = binding?.sid === sid && devicePattern.test(binding?.device || "") ? binding.device : crypto.randomUUID();
+      if (binding?.sid !== sid || binding.device !== id) await this.ctx.storage.put(DEVICE_KEY, {sid, device:id});
+      return reply({device:id});
+    }
     if (action === '/login') {
       if (expired(await getUntil(this.env, email))) return reply({error:expiryMessage},403,cookie('',0));
+      const binding = await this.ctx.storage.get(DEVICE_KEY);
+      const browser = devicePattern.test(device || '') ? device : (binding?.sid === sid && devicePattern.test(binding?.device || "") ? binding.device : crypto.randomUUID());
+      const sameBrowserSid = binding?.device === browser ? binding.sid : '';
       const next = crypto.randomUUID();
-      // NULL = available; the existing cookie = same browser; different cookie = revoke both.
+      // Same valid cookie: resume. Same remembered browser with lost SID: rotate.
+      // Different browser: atomically revoke both; it must submit login again.
       const row = await sql(
-        'UPDATE users SET sid=CASE WHEN sid IS NULL THEN ?2 WHEN sid=?1 THEN sid ELSE NULL END WHERE email=?3 AND banned=0 RETURNING sid',
-        sid || '', next, email
+        "UPDATE users SET sid=CASE WHEN sid IS NULL THEN ?2 WHEN sid=?1 THEN sid WHEN sid=?4 AND ?4<>'' THEN ?2 ELSE NULL END WHERE email=?3 AND banned=0 RETURNING sid",
+        sid || '', next, email, sameBrowserSid || ''
       ).first();
       if (!row) return reply({ error: 'Email belum terdaftar atau diblokir. Hubungi admin.' }, 401);
       if (!row.sid) {
+        await this.ctx.storage.delete(DEVICE_KEY);
         this.closeSockets();
-        return reply({ error: 'Email ini sudah aktif di perangkat lain. Semua sesi akun ini telah dikeluarkan. Silakan masuk kembali.' }, 409, cookie('', 0));
+        return reply({ error: 'Email ini sudah aktif di perangkat lain. Semua sesi akun ini telah dikeluarkan. Silakan masuk kembali.' }, 409, cookie('', 0, browser));
       }
-      return reply({}, 200, cookie(row.sid, 2592000));
+      await this.ctx.storage.put(DEVICE_KEY, {sid:row.sid, device:browser});
+      this.closeSockets(row.sid);
+      return reply({}, 200, cookie(row.sid, 2592000, browser));
     }
     if (action === '/logout') {
       const row = await sql('UPDATE users SET sid=NULL WHERE email=? AND sid=? RETURNING email', email, sid).first();
-      if (row) this.closeSockets();
+      if (row) {
+        this.closeSockets();
+        await this.ctx.storage.delete(DEVICE_KEY);
+      }
       return reply({}, 200, cookie('', 0));
     }
     if (action === '/kick') {
@@ -172,10 +208,14 @@ export default {
         if (!env.ADMIN_KEY || body.key !== env.ADMIN_KEY) return reply({ error: 'Masukkan kunci admin', needKey: true }, 401);
         await sql('INSERT OR IGNORE INTO users(email,name) VALUES(?1,?2)', email, email.split('@')[0]).run();
       }
-      return internal(env, email, 'login', { sid });
+      return internal(env, email, 'login', { sid, device:readDevice(req) });
     }
 
     let user = sid && await sql('SELECT * FROM users WHERE sid=? AND banned=0', sid).first();
+    if (post && path === '/api/logout') {
+      if (!user) return reply({}, 200, cookie('', 0));
+      return internal(env, user.email, 'logout', {sid});
+    }
     const admin = user && admins.includes(user.email);
     let until = null, username = null;
     if (user && !admin) {
@@ -194,9 +234,10 @@ export default {
       const asset = await env.ASSETS.fetch(user ? req : new URL('/login', url));
       const response = new Response(asset.body, asset);
       response.headers.set('Cache-Control', 'private, no-store');
+      if (!user && !readDevice(req)) response.headers.append('Set-Cookie',deviceCookie(crypto.randomUUID()));
       return response;
     }
-    if (!user) return reply({ error: 'Belum login' }, 401, post && path === '/api/logout' ? cookie('', 0) : {});
+    if (!user) return reply({ error: 'Belum login' }, 401);
     if (path === '/api/live' && req.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
       const headers = new Headers(req.headers);
       headers.set('X-Sesi-Email', user.email);
@@ -210,7 +251,16 @@ export default {
       await sql('INSERT INTO progress(email,data) VALUES(?1,?2) ON CONFLICT(email) DO UPDATE SET data=?2', user.email, data).run();
       return reply({});
     }
-    if (path === '/api/me') return reply({ name: user.name, admin, expiresAt: until, username });
+    if (path === '/api/me') {
+      let headers;
+      if (!readDevice(req)) {
+        const r = await internal(env, user.email, 'bind-device', {sid});
+        if (!r.ok) return r;
+        const {device} = await r.json();
+        if (devicePattern.test(device || '')) headers = {'Set-Cookie':deviceCookie(device)};
+      }
+      return reply({ name: user.name, admin, expiresAt: until, username }, 200, headers);
+    }
     if (path === '/api/username') {
       if(!post)return reply({error:'Metode tidak valid'},405);
       if(admin)return reply({error:'Khusus anggota'},403);
@@ -222,9 +272,6 @@ export default {
       const rows=(await sql('SELECT email, name, best FROM users WHERE banned=0 AND best>0' + memberOnly + ' ORDER BY best DESC, at LIMIT 20', ...admins).all()).results;
       const names=new Map(rows.length?(await policy(env,'usernames',{members:rows.map(u=>u.email)})).entries:[]);
       return reply({top:rows.map(({email,name,best})=>({name:names.has(email)?'@'+names.get(email):name,best}))});
-    }
-    if (post && path === '/api/logout') {
-      return internal(env, user.email, 'logout', { sid });
     }
     if (post && path === '/api/score') {
       const n = body.score;
@@ -258,5 +305,6 @@ export default {
     return reply({ error: 'Tidak ditemukan' }, 404);
   }
 };
+
 
 
