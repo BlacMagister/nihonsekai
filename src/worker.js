@@ -15,6 +15,9 @@ const policy = async (env, action, data = {}) => {
 };
 const validDays = days => Number.isInteger(days) && days >= 1 && days <= 3650;
 const getUntil = async (env, email) => adminEmails(env).includes(email) ? null : (await policy(env, 'get', { member: email })).until;
+const usernamePattern = /^[a-z0-9_]{3,24}$/;
+const reservedUsernames = new Set(['admin','administrator','nihonsekai','support','moderator','system']);
+const normalizeUsername = v => typeof v === 'string' ? v.trim().toLowerCase() : '';
 const expiryMessage = 'Masa aktif akses sudah berakhir. Hubungi admin untuk memperpanjang.';
 
 
@@ -39,14 +42,38 @@ export class Sesi {
     // Only internal Worker calls can reach a Durable Object. Dedicated instance stores
     // optional expiry metadata; old member records without a setting are unlimited.
     if (action.startsWith('/policy-') && req.method === 'POST') {
-      const { member, until } = await req.json();
+      const { member, until, username, members } = await req.json();
       if (action === '/policy-list') {
         const values = await this.ctx.storage.list({ prefix: 'member:' });
         return reply({ entries: [...values].map(([key, value]) => [key.slice(7), value]) });
       }
+      if (action === '/policy-usernames') {
+        const emails = Array.isArray(members) ? members.slice(0,20).filter(v=>typeof v==='string') : [];
+        const keys = emails.map(email=>'username:member:'+email);
+        const entries = keys.length ? await this.ctx.storage.get(keys) : new Map();
+        return reply({entries:[...entries].map(([key,value])=>[key.slice('username:member:'.length),value])});
+      }
       if (typeof member !== 'string' || adminEmails(this.env).includes(member)) return reply({error:'Akun tidak valid'},400);
       const key = 'member:' + member;
-      if (action === '/policy-get') return reply({until: (await this.ctx.storage.get(key)) ?? null});
+      if (action === '/policy-get') {
+        const values=await this.ctx.storage.get([key,'username:member:'+member]);
+        return reply({until:values.get(key)??null,username:values.get('username:member:'+member)??null});
+      }
+      if (action === '/policy-username') {
+        const value=normalizeUsername(username);
+        if(!usernamePattern.test(value)||reservedUsernames.has(value))return reply({error:'Username harus 3–24 karakter (huruf, angka, atau garis bawah) dan bukan nama khusus.'},400);
+        const memberKey='username:member:'+member, ownerKey='username:owner:'+value;
+        const current=await this.ctx.storage.get([memberKey,ownerKey]);
+        const previous=current.get(memberKey), owner=current.get(ownerKey);
+        if(owner&&owner!==member)return reply({error:'Username sudah digunakan anggota lain.'},409);
+        if(previous===value&&owner===member)return reply({username:value});
+        // The registry is one serialized, strongly consistent Durable Object. No D1
+        // schema or member rows change; writes/deletes are coalesced atomically.
+        const writes=[this.ctx.storage.put({[memberKey]:value,[ownerKey]:member})];
+        if(previous&&previous!==value)writes.push(this.ctx.storage.delete('username:owner:'+previous));
+        await Promise.all(writes);
+        return reply({username:value});
+      }
       if (action === '/policy-set') {
         if (until !== null && (!Number.isSafeInteger(until) || until <= 0)) return reply({error:'Masa aktif tidak valid'},400);
         if (until === null) await this.ctx.storage.delete(key);
@@ -67,7 +94,13 @@ export class Sesi {
       return new Response(null, { status: 101, webSocket: client });
     }
     if (req.method !== 'POST') return reply({ error: 'Metode tidak valid' }, 405);
-    const { email, sid, name, days, mode } = await req.json();
+    const { email, sid, name, days, mode, username } = await req.json();
+    if (action === '/member-username') {
+      if(adminEmails(this.env).includes(email))return reply({error:'Khusus anggota.'},403);
+      if(!sid||!await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0',email,sid).first())return reply({error:'Sesi berakhir'},401);
+      if(expired(await getUntil(this.env,email)))return reply({error:expiryMessage,expired:true},401);
+      return internal(this.env,POLICY_ROOM,'policy-username',{member:email,username});
+    }
     if (action === '/member-add' || action === '/member-duration') {
       if (adminEmails(this.env).includes(email)) return reply({ error:'Akun admin dilindungi.' },403);
       const exists = await sql('SELECT email FROM users WHERE email=?', email).first();
@@ -144,9 +177,10 @@ export default {
 
     let user = sid && await sql('SELECT * FROM users WHERE sid=? AND banned=0', sid).first();
     const admin = user && admins.includes(user.email);
-    let until = null;
+    let until = null, username = null;
     if (user && !admin) {
-      until = await getUntil(env, user.email);
+      const settings=await policy(env,'get',{member:user.email});
+      until=settings.until;username=settings.username??null;
       if (expired(until)) {
         await internal(env, user.email, 'expire', {sid});
         if (path.startsWith('/api/')) return reply({error:expiryMessage,expired:true},401,cookie('',0));
@@ -176,8 +210,19 @@ export default {
       await sql('INSERT INTO progress(email,data) VALUES(?1,?2) ON CONFLICT(email) DO UPDATE SET data=?2', user.email, data).run();
       return reply({});
     }
-    if (path === '/api/me') return reply({ name: user.name, admin, expiresAt: until });
-    if (path === '/api/top') return reply({ top: (await sql('SELECT name, best FROM users WHERE banned=0 AND best>0' + memberOnly + ' ORDER BY best DESC, at LIMIT 20', ...admins).all()).results });
+    if (path === '/api/me') return reply({ name: user.name, admin, expiresAt: until, username });
+    if (path === '/api/username') {
+      if(!post)return reply({error:'Metode tidak valid'},405);
+      if(admin)return reply({error:'Khusus anggota'},403);
+      const value=normalizeUsername(body.username);
+      if(!usernamePattern.test(value)||reservedUsernames.has(value))return reply({error:'Username harus 3–24 karakter (huruf, angka, atau garis bawah) dan bukan nama khusus.'},400);
+      return internal(env,user.email,'member-username',{sid,username:value});
+    }
+    if (path === '/api/top') {
+      const rows=(await sql('SELECT email, name, best FROM users WHERE banned=0 AND best>0' + memberOnly + ' ORDER BY best DESC, at LIMIT 20', ...admins).all()).results;
+      const names=new Map(rows.length?(await policy(env,'usernames',{members:rows.map(u=>u.email)})).entries:[]);
+      return reply({top:rows.map(({email,name,best})=>({name:names.has(email)?'@'+names.get(email):name,best}))});
+    }
     if (post && path === '/api/logout') {
       return internal(env, user.email, 'logout', { sid });
     }
@@ -213,4 +258,5 @@ export default {
     return reply({ error: 'Tidak ditemukan' }, 404);
   }
 };
+
 
