@@ -687,6 +687,39 @@ footer{margin-top:40px;text-align:center;font-size:.8rem;line-height:1.9;color:v
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .account-handle{font-size:.8rem;font-weight:700;color:var(--gold);overflow-wrap:anywhere}.username-card{display:grid;gap:8px}.username-card h3{font-size:.95rem}.username-card>p,.username-card small,.username-card label{font-size:.75rem;color:var(--text-muted);line-height:1.5}.username-card form{display:grid;gap:8px}.username-field{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 12px;border-radius:13px;border:1px solid var(--border);background:var(--surface2)}.username-field>span{color:var(--gold);font-weight:800}.username-field input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);height:42px;font-size:.9rem;padding:4px}.username-field button{min-height:42px;padding:0 13px;border:none;border-radius:10px;background:var(--gold);color:var(--bg);font-size:.8rem;font-weight:800;cursor:pointer;flex:none}.username-field button:disabled{opacity:.45;cursor:default}#username-status{font-size:.78rem;min-height:1em;color:var(--green)}#username-status.bad{color:#ff9c96}@media(max-width:350px){.username-field{gap:4px;padding-left:8px}.username-field button{padding:0 9px}}
+/* Kana reference — live, selectable text (not raster images). */
+.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#view-kana{max-width:600px;width:100%;gap:14px;align-items:stretch}
+.kana-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 0}
+.kana-heading h2{font-size:clamp(1.3rem,5vw,1.65rem);letter-spacing:-.025em}
+.kana-heading p{font-size:.79rem;line-height:1.55;color:var(--text-muted);margin-top:5px}
+.kana-emblem{font:700 2.4rem/1 'Zen Kaku Gothic New','Noto Sans JP',Meiryo,sans-serif;color:var(--gold);letter-spacing:-.07em;flex:none}
+.kana-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:var(--surface);border:1px solid var(--border)}
+.kana-switch button{display:flex;justify-content:center;align-items:center;gap:7px;padding:10px 4px;min-height:48px;border:0;border-radius:11px;background:transparent;color:var(--text-muted);font-size:.85rem;font-weight:700;cursor:pointer;min-width:0}
+.kana-switch button span[lang]{font:700 1.25rem/1 'Zen Kaku Gothic New','Noto Sans JP',Meiryo,sans-serif}
+.kana-switch button[aria-pressed="true"]{color:var(--bg);background:var(--gold)}
+.kana-options{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kana-options p{font-size:.75rem;line-height:1.5;color:var(--text-muted)}
+.kana-romaji-toggle{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:.75rem;font-weight:600;color:var(--text);cursor:pointer;min-height:44px}
+.kana-romaji-toggle input{width:18px;height:18px;accent-color:var(--gold)}
+.kana-sheet{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:14px 10px;min-width:0;overflow:hidden}
+.kana-sheet h3{font-size:1rem;margin:0 2px 3px;color:var(--text)}
+.kana-sheet h3 span{font-size:.73rem;color:var(--gold);font-weight:600;margin-left:6px}
+.kana-sheet>p{font-size:.75rem;line-height:1.5;color:var(--text-muted);margin:0 2px 11px}
+.kana-table{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+.kana-table th,.kana-table td{padding:0;text-align:center;vertical-align:middle;min-width:0}
+.kana-table thead th{height:24px;color:var(--gold);font-weight:800;font-size:.77rem}
+.kana-table .kana-rowlabel{width:26px;color:var(--text-muted);font-size:.69rem;font-weight:700}
+.kana-cell{min-height:62px;background:#f5f8ff;color:#172542;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;padding:5px 1px;width:100%;line-height:1}
+.kana-cell strong{font-family:'Zen Kaku Gothic New','Noto Sans JP','Hiragino Kaku Gothic ProN',Meiryo,'Yu Gothic',sans-serif;font-size:clamp(1.45rem,6vw,2.25rem);line-height:1.25;font-weight:700;text-shadow:none;-webkit-font-smoothing:auto}
+.kana-cell small{color:#485a79;font-size:.69rem;font-weight:700;line-height:1.35}
+.kana-combo .kana-cell strong{font-size:clamp(1.28rem,5vw,1.95rem)}
+.kana-empty{background:#ffffff05;border:1px dashed #ffffff0e;border-radius:7px}
+.kana-hide-romaji .kana-cell small{visibility:hidden}
+.kana-notes{width:100%;border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:14px 16px;font-size:.78rem;line-height:1.65;color:var(--text-muted)}
+.kana-notes strong{color:var(--text);font-size:.88rem}
+.kana-notes ul{padding-left:17px;margin-top:5px;display:grid;gap:5px}
+@media(max-width:360px){.kana-sheet{padding:12px 6px}.kana-table{border-spacing:2px}.kana-table .kana-rowlabel{width:20px}.kana-cell{min-height:54px}.kana-cell strong{font-size:1.4rem}.kana-cell small{font-size:.62rem}.kana-switch button{font-size:.76rem}}
 </style>
 </head>
 <body>
@@ -696,10 +729,10 @@ footer{margin-top:40px;text-align:center;font-size:.8rem;line-height:1.9;color:v
 <div class="ns-hero"><div><h1>Belajar bahasa Jepang.</h1><p>Latihan kanji dan kosakata, selangkah setiap hari.</p></div><span class="hero-kanji" aria-hidden="true">学</span></div>
 <div id="ns-menu" inert aria-hidden="true"><aside aria-label="Menu utama" role="dialog" aria-modal="true"><div class="menu-heading"><div><strong>NihonSekai</strong><small id="menu-account-name">Akun belajar</small></div><button id="ns-close" type="button" aria-label="Tutup menu">✕</button></div>
 
-<div class="menu-group"><span class="menu-label">Belajar</span><button type="button" data-go="flashcard"><span aria-hidden="true">📖</span>Flashcard</button><button type="button" data-go="verbs"><span aria-hidden="true">📝</span>Kata kerja</button><button type="button" data-go="list"><span aria-hidden="true">📋</span>Kosakata</button><button type="button" data-go="review"><span aria-hidden="true">📌</span>Kartu sulit</button></div>
+<div class="menu-group"><span class="menu-label">Belajar</span><button type="button" data-go="flashcard"><span aria-hidden="true">📖</span>Flashcard</button><button type="button" data-go="verbs"><span aria-hidden="true">📝</span>Kata kerja</button><button type="button" data-go="list"><span aria-hidden="true">📋</span>Kosakata</button><button type="button" data-go="kana"><span aria-hidden="true" lang="ja">あ</span>Hiragana &amp; Katakana</button><button type="button" data-go="review"><span aria-hidden="true">📌</span>Kartu sulit</button></div>
 <div class="menu-group"><span class="menu-label">Latihan &amp; hasil</span><button type="button" data-go="quiz"><span aria-hidden="true">🧠</span>Kuis</button><button type="button" data-go="latihan"><span aria-hidden="true">🎯</span>Latihan</button><button type="button" data-go="rank"><span aria-hidden="true">🏆</span>Peringkat</button></div>
 <div class="menu-group"><span class="menu-label">Akun &amp; bantuan</span><button type="button" data-go="account"><span aria-hidden="true">👤</span>Akun</button><a class="ns-wa" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20mau%20kasih%20saran%20%2F%20lapor%20bug%3A%20" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">✦</span> Request fitur / bantuan</a><button type="button" data-logout><span aria-hidden="true">↪</span>Logout</button></div></aside></div>
-<nav class="tabs" aria-label="Navigasi belajar"><button type="button" class="tab-btn active" data-tab="flashcard" aria-pressed="true"><span class="tab-icon" aria-hidden="true">📖</span><span>Flashcard</span></button><button type="button" class="tab-btn" data-tab="verbs" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📝</span><span>Kata kerja</span></button><button type="button" class="tab-btn" data-tab="list" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📋</span><span>Kosakata</span></button><button type="button" class="tab-btn" data-tab="review" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📌</span><span>Kartu sulit</span></button><button type="button" class="tab-btn" data-tab="quiz" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🧠</span><span>Kuis</span></button><button type="button" class="tab-btn" data-tab="latihan" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🎯</span><span>Latihan</span></button><button type="button" class="tab-btn" data-tab="rank" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🏆</span><span>Peringkat</span></button><button type="button" class="tab-btn" data-tab="account" aria-pressed="false"><span class="tab-icon" aria-hidden="true">👤</span><span>Akun</span></button></nav>
+<nav class="tabs" aria-label="Navigasi belajar"><button type="button" class="tab-btn active" data-tab="flashcard" aria-pressed="true"><span class="tab-icon" aria-hidden="true">📖</span><span>Flashcard</span></button><button type="button" class="tab-btn" data-tab="verbs" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📝</span><span>Kata kerja</span></button><button type="button" class="tab-btn" data-tab="list" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📋</span><span>Kosakata</span></button><button type="button" class="tab-btn" data-tab="kana" aria-pressed="false"><span class="tab-icon" aria-hidden="true" lang="ja">あア</span><span>Hiragana &amp; Katakana</span></button><button type="button" class="tab-btn" data-tab="review" aria-pressed="false"><span class="tab-icon" aria-hidden="true">📌</span><span>Kartu sulit</span></button><button type="button" class="tab-btn" data-tab="quiz" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🧠</span><span>Kuis</span></button><button type="button" class="tab-btn" data-tab="latihan" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🎯</span><span>Latihan</span></button><button type="button" class="tab-btn" data-tab="rank" aria-pressed="false"><span class="tab-icon" aria-hidden="true">🏆</span><span>Peringkat</span></button><button type="button" class="tab-btn" data-tab="account" aria-pressed="false"><span class="tab-icon" aria-hidden="true">👤</span><span>Akun</span></button></nav>
 
 <!-- ═══ FLASHCARD VIEW ═══ -->
 <section class="view active" id="view-flashcard">
@@ -920,6 +953,19 @@ footer{margin-top:40px;text-align:center;font-size:.8rem;line-height:1.9;color:v
 <section class="view" id="view-rank"><div class="view-heading"><h2>Peringkat kuis</h2><p>20 skor terbaik anggota NihonSekai.</p></div><ol id="rank-list" aria-live="polite"><li class="rank-message">Memuat peringkat saat dibuka…</li></ol></section>
 <section class="view" id="view-account"><div class="view-heading"><h2>Akun saya</h2><p>Informasi akses dan bantuan.</p></div><div class="account-card"><div class="account-profile"><div id="account-avatar" class="account-avatar" aria-hidden="true">?</div><div class="account-identity"><strong id="account-name">Memuat akun…</strong><span id="account-role">Akses NihonSekai</span><small id="account-username" class="account-handle" hidden></small></div></div><div class="account-detail"><div><span>Masa aktif</span><strong id="account-expiry">—</strong><small id="account-remaining"></small></div><div><span>Perangkat</span><strong>1 perangkat aktif</strong></div></div></div><div class="account-card username-card" id="username-card" hidden><h3>Username</h3><p>Nama unik yang tampil di profil dan peringkat.</p><form id="username-form"><label for="username-input">Username kamu</label><div class="username-field"><span aria-hidden="true">@</span><input id="username-input" name="username" type="text" placeholder="nama_kamu" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" autocapitalize="none" autocomplete="off" spellcheck="false" required><button type="submit" id="username-save" disabled>Simpan</button></div><small>3–24 karakter: huruf, angka, atau garis bawah (_).</small><p id="username-status" role="status" aria-live="polite"></p></form></div><div class="account-card account-actions"><h3>Bantuan</h3><a class="account-action" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20ingin%20mengusulkan%20fitur%3A%20" target="_blank" rel="noopener noreferrer"><span>✦</span><div><b>Request fitur</b><small>Kirim saran atau ide pengembangan</small></div><span aria-hidden="true">›</span></a><a class="account-action" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20membutuhkan%20bantuan%20akses%3A%20" target="_blank" rel="noopener noreferrer"><span>◉</span><div><b>Hubungi admin</b><small>Bantuan akses dan perpanjangan</small></div><span aria-hidden="true">›</span></a><button type="button" class="account-logout" data-logout>↪ Logout</button></div></section>
 <section class="view" id="view-latihan"></section>
+<section class="view" id="view-kana" aria-labelledby="kana-title">
+  <div class="kana-heading"><div><h2 id="kana-title">Hiragana &amp; Katakana</h2><p>Pelajari aksara Jepang dari huruf dasar hingga kombinasi bunyi.</p></div><span class="kana-emblem" lang="ja" aria-hidden="true">あア</span></div>
+  <div class="kana-switch" role="group" aria-label="Pilih aksara">
+    <button type="button" data-kana-script="hira" aria-pressed="true"><span lang="ja">あ</span> Hiragana</button>
+    <button type="button" data-kana-script="kata" aria-pressed="false"><span lang="ja">ア</span> Katakana</button>
+  </div>
+  <div class="kana-options"><p id="kana-description">Hiragana · Aksara untuk kata dan unsur tata bahasa Jepang.</p><label class="kana-romaji-toggle"><input type="checkbox" id="kana-romaji" checked> Romaji</label></div>
+  <div class="kana-sheet"><h3>Huruf dasar <span>46 kana</span></h3><p>Gojūon (五十音) — kelompok bunyi a, i, u, e, o.</p><div id="kana-basic"></div></div>
+  <div class="kana-sheet"><h3>Dakuten &amp; Handakuten <span>25 kana</span></h3><p>Tambahan tanda ゛ atau ゜ mengubah bunyi huruf dasar.</p><div id="kana-marks"></div></div>
+  <div class="kana-sheet"><h3>Yōon <span>33 kombinasi</span></h3><p>Gabungan kana dengan ya, yu, yo kecil: ゃ・ゅ・ょ / ャ・ュ・ョ.</p><div id="kana-combos"></div></div>
+  <div class="kana-notes"><strong>Catatan membaca</strong><ul><li><span lang="ja">ん・ン</span> dibaca n; <span lang="ja">を・ヲ</span> ditulis wo, biasanya dibaca o.</li><li><span lang="ja">っ・ッ</span> kecil menggandakan konsonan berikutnya, seperti <span lang="ja">きって</span> (kitte).</li><li><span lang="ja">ー</span> memanjangkan vokal, terutama pada katakana, seperti <span lang="ja">コーヒー</span> (kōhī).</li></ul></div>
+</section>
+
 <footer>NihonSekai · Created by Galuh<br>© 2026 nihonsekai.my.id</footer>
 <script src="./verb-data.js"></script>
 <script>
@@ -2196,10 +2242,85 @@ renderCard();
 renderQuizQuestion();
 </script>
 
+<script>
+(() => {
+  const view=document.getElementById('view-kana');
+  // Each row pairs a kana with its standard Hepburn romaji reading.
+  const basic=[
+    ['', ['あ い う え お','a i u e o']],
+    ['K',['か き く け こ','ka ki ku ke ko']],
+    ['S',['さ し す せ そ','sa shi su se so']],
+    ['T',['た ち つ て と','ta chi tsu te to']],
+    ['N',['な に ぬ ね の','na ni nu ne no']],
+    ['H',['は ひ ふ へ ほ','ha hi fu he ho']],
+    ['M',['ま み む め も','ma mi mu me mo']],
+    ['Y',['や - ゆ - よ','ya - yu - yo']],
+    ['R',['ら り る れ ろ','ra ri ru re ro']],
+    ['W',['わ - - - を','wa - - - wo']],
+    ['N',['ん - - - -','n - - - -']]
+  ];
+  const marks=[
+    ['G',['が ぎ ぐ げ ご','ga gi gu ge go']],
+    ['Z',['ざ じ ず ぜ ぞ','za ji zu ze zo']],
+    ['D',['だ ぢ づ で ど','da ji zu de do']],
+    ['B',['ば び ぶ べ ぼ','ba bi bu be bo']],
+    ['P',['ぱ ぴ ぷ ぺ ぽ','pa pi pu pe po']]
+  ];
+  const combos=[
+    ['K',['きゃ きゅ きょ','kya kyu kyo']],
+    ['G',['ぎゃ ぎゅ ぎょ','gya gyu gyo']],
+    ['S',['しゃ しゅ しょ','sha shu sho']],
+    ['J',['じゃ じゅ じょ','ja ju jo']],
+    ['C',['ちゃ ちゅ ちょ','cha chu cho']],
+    ['N',['にゃ にゅ にょ','nya nyu nyo']],
+    ['H',['ひゃ ひゅ ひょ','hya hyu hyo']],
+    ['B',['びゃ びゅ びょ','bya byu byo']],
+    ['P',['ぴゃ ぴゅ ぴょ','pya pyu pyo']],
+    ['M',['みゃ みゅ みょ','mya myu myo']],
+    ['R',['りゃ りゅ りょ','rya ryu ryo']]
+  ];
+  let script='hira';
+  const node=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
+  const toKana=text=>script==='hira'?text:[...text].map(c=>String.fromCharCode(c.charCodeAt(0)+0x60)).join('');
+  function table(id,rows,columns,caption){
+    const t=node('table','','kana-table'+(columns.length===3?' kana-combo':''));
+    t.setAttribute('aria-label',caption);
+    const head=node('thead'), header=node('tr'), corner=node('th','','kana-rowlabel');
+    corner.scope='col';corner.setAttribute('aria-label','Kelompok');header.append(corner);
+    for(const label of columns){const th=node('th',label);th.scope='col';header.append(th);} head.append(header);
+    const body=node('tbody');
+    for(const [group,[kana,romaji]] of rows){
+      const tr=node('tr'), th=node('th',group,'kana-rowlabel');th.scope='row';tr.append(th);
+      const chars=kana.split(' '), readings=romaji.split(' ');
+      chars.forEach((char,i)=>{
+        const td=node('td');
+        if(char==='-'){td.className='kana-empty';td.setAttribute('aria-hidden','true');}
+        else{const cell=node('div','','kana-cell'), glyph=node('strong',toKana(char)), roman=node('small',readings[i]);glyph.lang='ja';cell.append(glyph,roman);td.append(cell);}
+        tr.append(td);
+      });body.append(tr);
+    }t.append(head,body);document.getElementById(id).replaceChildren(t);
+  }
+  function render(){
+    const name=script==='hira'?'Hiragana':'Katakana';
+    document.getElementById('kana-description').textContent=script==='hira'?'Hiragana · Aksara untuk kata dan unsur tata bahasa Jepang.':'Katakana · Aksara untuk kata serapan, nama asing, dan penekanan.';
+    table('kana-basic',basic.slice(0,10),['a','i','u','e','o'],name+' huruf dasar');
+    // N is an independent sound, not a member of the a-column.
+    const body=document.querySelector('#kana-basic tbody'), row=node('tr'), th=node('th','N','kana-rowlabel');th.scope='row';row.append(th);
+    const td=node('td');td.colSpan=5;const cell=node('div','','kana-cell'), glyph=node('strong',toKana('ん')), roman=node('small','n');glyph.lang='ja';cell.append(glyph,roman);td.append(cell);row.append(td);body.append(row);
+    table('kana-marks',marks,['a','i','u','e','o'],name+' dakuten dan handakuten');
+    table('kana-combos',combos,['ya','yu','yo'],name+' yōon');
+    view.querySelectorAll('[data-kana-script]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kanaScript===script)));
+  }
+  view.querySelectorAll('[data-kana-script]').forEach(b=>b.addEventListener('click',()=>{if(script!==b.dataset.kanaScript){script=b.dataset.kanaScript;render();}}));
+  document.getElementById('kana-romaji').addEventListener('change',e=>view.classList.toggle('kana-hide-romaji',!e.target.checked));
+  document.querySelector('[data-tab="kana"]').addEventListener('click',()=>{if(!document.getElementById('kana-basic').firstChild)render();});
+})();
+</script>
 <script src="./auth.js"></script>
 <script src="./pro.js"></script>
 </body>
 </html>
+
 
 
 
