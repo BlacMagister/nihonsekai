@@ -2,11 +2,16 @@
   const $ = id => document.getElementById(id);
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
   let me = null, socket, retry, checking, leaving = false, loggingOut = false;
+  const HEALTHY_CHECK = 120000, FALLBACK_CHECK = 15000, WAKE_CHECK = 30000;
+  const RANK_TTL = 60000;
+  let lastCheck = 0, backoff = 1000, expiryTimer, rankAt = 0, rankPending;
+  const connected = () => socket?.readyState === WebSocket.OPEN;
   function out(manual = false, expired = false) {
     if (leaving) return;
     leaving = true;
     renderAdminNavigation(false);
     clearTimeout(retry);
+    clearTimeout(expiryTimer);
     if (socket) socket.close();
     location.replace(manual ? '/?logout=1' : expired ? '/?expired=1' : '/?keluar=1');
   }
@@ -35,12 +40,15 @@
       buttons.forEach(b => b.disabled = false);
       const message = 'Logout belum berhasil. Periksa koneksi dan coba lagi.';
       if (typeof showToast === 'function') showToast(message); else alert(message);
-      check();
+      check(true);
       if (!socket || socket.readyState === WebSocket.CLOSED) listen();
     }
   }
   async function loadRank() {
+    if (rankPending) return rankPending;
+    if (rankAt && Date.now()-rankAt<RANK_TTL) return;
     const list = $('rank-list'); if (!list) return;
+    rankPending = (async()=>{
     try {
       const r = await api('top');
       if (!r.ok || !Array.isArray(r.top)) throw Error('Peringkat belum tersedia');
@@ -49,7 +57,10 @@
         item.append(el('span',String(i+1),{className:'rank-pos'}),el('span',u.name||'Anggota',{className:'rank-name'}),el('span',`${u.best} benar`,{className:'rank-score'}));return item;
       }));
       if(!r.top.length)list.replaceChildren(el('li','Belum ada skor kuis.',{className:'rank-message'}));
+      rankAt=Date.now();
     } catch (_) {list.replaceChildren(el('li','Peringkat belum dapat dimuat. Buka kembali menu ini untuk mencoba lagi.',{className:'rank-message'}));}
+    })();
+    try { await rankPending; } finally {rankPending=null;}
   }
   // Admin controls do not exist in the initial HTML or the member DOM.
   // Only a confirmed, boolean administrator role can insert the two shortcuts.
@@ -84,30 +95,58 @@
     if(r.admin===true||end==null){set('account-expiry',r.admin===true?'Akses administrator':'Tanpa batas');set('account-remaining','');}
     else if(Number.isFinite(end)){set('account-expiry',new Date(end*1000).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'})+' WIB');set('account-remaining',`Sisa ${Math.max(0, Math.ceil((end-Date.now()/1000)/86400))} hari`);}
   }
-  async function check() {
-    if (leaving || loggingOut || checking) return checking;
+  function scheduleExpiry() {
+    clearTimeout(expiryTimer);
+    if (!me || me.admin===true || !Number.isFinite(me.expiresAt)) return;
+    const delay=me.expiresAt*1000-Date.now();
+    if(delay>2147483000) return; // next ordinary check will schedule it within timer range
+    expiryTimer=setTimeout(()=>check(true), Math.max(1000, delay+250));
+  }
+  async function check(force=false, minimum=connected()?HEALTHY_CHECK:FALLBACK_CHECK) {
+    if (leaving || loggingOut) return false;
+    if (checking) return checking;
+    if (!force && Date.now()-lastCheck<minimum) return !!me;
+    lastCheck=Date.now();
     checking = (async () => {
       try {
         const r = await api('me');
-        if (!r.ok || leaving) { renderAdminNavigation(false); return; }
-        me = r;displayAccount(me);
-      } catch (_) { renderAdminNavigation(false); }
+        if (!r.ok || leaving) { renderAdminNavigation(false); return false; }
+        me=r;displayAccount(me);scheduleExpiry();return true;
+      } catch (_) { renderAdminNavigation(false); return false; }
     })();
-    try { await checking; } finally { checking = null; }
+    try { return await checking; } finally { checking=null; }
+  }
+  function scheduleReconnect() {
+    if (leaving || loggingOut || document.hidden || retry) return;
+    const delay=backoff+Math.floor(Math.random()*500);
+    backoff=Math.min(backoff*2,60000);
+    retry=setTimeout(()=>{retry=null;listen();},delay);
   }
   function listen() {
-    if (leaving || loggingOut || (socket && socket.readyState < WebSocket.CLOSING)) return;
-    clearTimeout(retry);
-    socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live`);
-    socket.onclose = async e => {
-      if (leaving || loggingOut) return;
-      if (e.code === 4001) {
-        // Verify server state: a delayed close cannot log out a newer valid session.
-        await check();
-        if (leaving) return;
-      } else await check();
-      if (!leaving && !loggingOut) retry = setTimeout(listen, 3000);
+    if (leaving || loggingOut || document.hidden || (socket && socket.readyState < WebSocket.CLOSING)) return;
+    clearTimeout(retry);retry=null;
+    try { socket=new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live`); }
+    catch (_) {scheduleReconnect();return;}
+    const current=socket;
+    current.onopen=()=>{if(current===socket){backoff=1000;clearTimeout(retry);retry=null;}};
+    current.onclose=async e=>{
+      if(current!==socket||leaving||loggingOut)return;
+      if(e.code===4001){
+        // A revocation must never be throttled. Wait for any older in-flight check,
+        // then confirm against the server to avoid logging out a newer valid login.
+        if(checking)await checking;
+        if(leaving||loggingOut||current!==socket)return;
+        const valid=await check(true);
+        if(!valid&&!leaving&&!loggingOut)out();
+      }else if(!document.hidden){await check();}
+      if(!leaving&&!loggingOut&&current===socket)scheduleReconnect();
     };
+  }
+  function wake(){
+    if(document.hidden||leaving||loggingOut)return;
+    const nearExpiry=me&&Number.isFinite(me.expiresAt)&&me.expiresAt*1000<=Date.now();
+    check(!!nearExpiry, connected()?WAKE_CHECK:FALLBACK_CHECK);
+    if(!retry)listen();
   }
   document.addEventListener('click', e => {
     if (e.target.closest('[data-logout]')) logout();
@@ -116,17 +155,19 @@
   if (typeof finish === 'function') {
     window.showResult = async (...args) => {
       finish(...args);
-      try { await api('score', { score: qzCorrect }); loadRank(); } catch (_) {}
+      try { const r=await api('score', { score: qzCorrect }); if(r.ok){rankAt=0;if(document.getElementById('view-rank')?.classList.contains('active'))loadRank();} } catch (_) {}
     };
   }
   document.querySelector('[data-tab="rank"]')?.addEventListener('click', loadRank);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); listen(); } });
-  window.addEventListener('focus', check);
-  window.addEventListener('pageshow', check);
-  setInterval(() => { if (!document.hidden) check(); }, 15000);
-  check();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();else{clearTimeout(retry);retry=null;}});
+  window.addEventListener('focus',wake);
+  window.addEventListener('pageshow',wake);
+  window.addEventListener('online',wake);
+  setInterval(()=>{if(!document.hidden){check();if(!retry)listen();}},FALLBACK_CHECK);
+  check(true);
   listen();
 })();
+
 
 
 

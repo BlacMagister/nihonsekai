@@ -5,17 +5,24 @@ const btn = (text, fn) => h('button', text, { className: 'ns-b', onclick: fn });
 const show = (...n) => L.replaceChildren(...n);
 const big = t => h('div', t, { className: 'ns-big', lang: 'ja' });
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
-let P = { box: {}, streak: 0, day: 0, best: 0 }, loaded = false, saved = '', timer;
+let P = { box: {}, streak: 0, day: 0, best: 0 }, loaded = false, saved = '', timer, saving = null, sending = ''; 
 const say = text => {
   if (!window.speechSynthesis) return showToast('Perangkat ini belum mendukung suara.');
   const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = .85;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 };
+const snapshot=()=>JSON.stringify({ ...P, hard: [...hardCardKeys] });
 async function sync() {
-  const data = JSON.stringify({ ...P, hard: [...hardCardKeys] });
-  if (loaded && data !== saved) {
-    try { const r = await fetch('/api/progress', { method: 'POST', body: data, keepalive: true }); if (r.ok) saved = data; } catch (_) {}
-  }
+  if(!loaded)return;
+  // Serialize writes so overlapping saves cannot overwrite a newer progress snapshot.
+  if(saving){const prior=sending;await saving;if(snapshot()!==prior&&snapshot()!==saved)return sync();return;}
+  const data=snapshot();
+  if(data===saved)return;
+  sending=data;
+  saving=(async()=>{
+    try{const r=await fetch('/api/progress',{method:'POST',body:data,keepalive:true});if(r.ok)saved=data;}catch(_){}
+  })();
+  try{await saving;}finally{saving=null;sending='';}
 }
 const touch = () => { const t = today(); if (P.day !== t) { P.streak = P.day === t - 1 ? P.streak + 1 : 1; P.day = t; } };
 function home() {
@@ -84,10 +91,13 @@ fetch('/api/progress').then(r => r.ok ? r.json() : null).then(d => {
     const { hard = [], ...rest } = d; P = { ...P, ...rest };
     hardCardKeys.clear(); hard.forEach(k => hardCardKeys.add(k));
     updateHardCardCount(); syncHardCardButtons(); home();
+    saved=snapshot();
   }
   loaded = true;
 });
 window.nsSaveProgress = sync;
 setInterval(sync, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) sync(); });
+window.addEventListener('pagehide',sync);
 })();
+
