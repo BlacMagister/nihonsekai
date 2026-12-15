@@ -6,6 +6,6 @@
   "durable_objects": { "bindings": [{ "name": "SESI", "class_name": "Sesi" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sesi"] }],
   "d1_databases": [{ "binding": "DB", "database_name": "nihonsekai", "database_id": "ISI_DATABASE_ID" }],
-  "vars": { "ADMIN_EMAILS": "ISI_EMAIL_ADMIN" },
+  "vars": { "ADMIN_EMAILS": "siapakitee@gmail.com" },
   "routes": [{ "pattern": "nihonsekai.my.id", "custom_domain": true }]
 }
