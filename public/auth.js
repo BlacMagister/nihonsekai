@@ -5,6 +5,7 @@
   const HEALTHY_CHECK = 120000, FALLBACK_CHECK = 15000, WAKE_CHECK = 30000;
   const RANK_TTL = 60000;
   let lastCheck = 0, backoff = 1000, expiryTimer, rankAt = 0, rankPending;
+  let usernameBusy=false, usernameDirty=false;
   const connected = () => socket?.readyState === WebSocket.OPEN;
   function out(manual = false, expired = false) {
     if (leaving) return;
@@ -90,10 +91,35 @@
     const set=(id,text)=>{const n=$(id);if(n)n.textContent=text;};
     set('menu-account-name',r.name||'Akun belajar');
     set('account-avatar',String(r.name||'?').trim().charAt(0).toUpperCase()||'?');
+    const handle=$('account-username'), field=$('username-input'), profile=$('username-card');
+    if(handle){handle.hidden=!r.username;handle.textContent=r.username?'@'+r.username:'';}
+    if(profile)profile.hidden=r.admin===true||!Object.hasOwn(r,'username');
+    if(field&&!usernameDirty&&!usernameBusy&&document.activeElement!==field)field.value=r.username||'';
+    if($('username-save'))$('username-save').disabled=usernameBusy||!me||r.admin===true||!Object.hasOwn(r,'username');
     set('account-name',r.name||'Anggota');set('account-role',r.admin===true?'Administrator':'Anggota NihonSekai');
     const end=r.expiresAt;
     if(r.admin===true||end==null){set('account-expiry',r.admin===true?'Akses administrator':'Tanpa batas');set('account-remaining','');}
     else if(Number.isFinite(end)){set('account-expiry',new Date(end*1000).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'})+' WIB');set('account-remaining',`Sisa ${Math.max(0, Math.ceil((end-Date.now()/1000)/86400))} hari`);}
+  }
+  const usernameForm=$('username-form');
+  if(usernameForm){
+    const field=$('username-input'), button=$('username-save'), status=$('username-status');
+    const notice=(message,bad=false)=>{status.textContent=message;status.classList.toggle('bad',bad);};
+    field.addEventListener('input',()=>{usernameDirty=true;notice('');});
+    usernameForm.addEventListener('submit',async e=>{
+      e.preventDefault();if(usernameBusy||!me||me.admin===true||leaving||loggingOut)return;
+      const username=field.value.trim().toLowerCase();
+      if(!/^[a-z0-9_]{3,24}$/.test(username)){notice('Gunakan 3–24 huruf, angka, atau garis bawah.',true);return;}
+      usernameBusy=true;button.disabled=true;field.disabled=true;notice('Menyimpan…');
+      try{
+        if(checking)await checking;
+        if(leaving||loggingOut)return;
+        const r=await api('username',{username});
+        if(!r.ok){notice(r.error||'Username belum berhasil disimpan.',true);return;}
+        me={...me,username:r.username};usernameDirty=false;field.value=r.username;displayAccount(me);rankAt=0;notice('Username berhasil disimpan.');
+      }catch(_){notice('Koneksi bermasalah. Coba lagi.',true);}
+      finally{usernameBusy=false;field.disabled=false;button.disabled=leaving||loggingOut;}
+    });
   }
   function scheduleExpiry() {
     clearTimeout(expiryTimer);
@@ -167,6 +193,7 @@
   check(true);
   listen();
 })();
+
 
 
 
