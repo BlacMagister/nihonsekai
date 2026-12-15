@@ -14,7 +14,8 @@
 const form = document.getElementById('f'), emailInput = document.getElementById('email'), pin = document.getElementById('key'), status = document.getElementById('msg'), submit = form.querySelector('button');
 const intro = 'Masuk untuk mulai belajar bahasa Jepang dengan lebih terarah.';
 const params = new URLSearchParams(location.search);
-if (params.has('keluar')) status.textContent = 'Sesi berakhir karena login di perangkat lain atau dikeluarkan admin. Silakan masuk kembali.';
+if (params.has('expired')) status.textContent = 'Masa aktif akses sudah berakhir. Hubungi admin untuk memperpanjang.';
+else if (params.has('keluar')) status.textContent = 'Sesi berakhir karena login di perangkat lain atau dikeluarkan admin. Silakan masuk kembali.';
 else if (params.has('logout')) status.textContent = 'Kamu telah logout. Sampai jumpa kembali!';
 emailInput.addEventListener('input', () => { pin.hidden = true; pin.required = false; pin.value = ''; status.textContent = intro; });
 form.onsubmit = async e => {
@@ -34,3 +35,4 @@ form.onsubmit = async e => {
   } finally { submit.disabled = false; }
 };
 </script>
+

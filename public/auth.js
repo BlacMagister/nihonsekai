@@ -2,12 +2,12 @@
   const $ = id => document.getElementById(id);
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
   let me = null, socket, retry, checking, leaving = false, loggingOut = false;
-  function out(manual = false) {
+  function out(manual = false, expired = false) {
     if (leaving) return;
     leaving = true;
     clearTimeout(retry);
     if (socket) socket.close();
-    location.replace(manual ? '/?logout=1' : '/?keluar=1');
+    location.replace(manual ? '/?logout=1' : expired ? '/?expired=1' : '/?keluar=1');
   }
   async function api(p, body) {
     const r = await fetch('/api/' + p, {
@@ -15,7 +15,7 @@
       ...(body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     });
     const d = { ...(await r.json().catch(() => ({}))), ok: r.ok, status: r.status };
-    if (r.status === 401 && !loggingOut) out();
+    if (r.status === 401 && !loggingOut) out(false, d.expired === true);
     return d;
   }
   async function logout() {
@@ -97,3 +97,4 @@
   check();
   listen();
 })();
+
