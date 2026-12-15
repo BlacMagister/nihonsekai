@@ -1,31 +1,260 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin NihonSekai</title>
-<style>body{background:#0e1a36;color:#f5f7fc;font-family:system-ui,sans-serif;max-width:640px;margin:auto;padding:16px}a{color:#ffb547}article{background:#16264a;border-radius:14px;padding:14px;margin:10px 0;overflow-wrap:anywhere}button{margin:8px 8px 0 0;padding:8px 14px;border:0;border-radius:10px;background:#ffb547;cursor:pointer}</style>
-<h1>Admin</h1><a href="/">Kembali</a> <button type="button" data-logout>Logout</button><form id="add"><p><input id="em" type="email" required placeholder="Email anggota"> <input id="nm" placeholder="Nama (opsional)"> <button>Daftarkan</button></p></form><main id="list">Memuat...</main>
-<script>
-const el = (t, x, p) => Object.assign(document.createElement(t), { textContent: x }, p);
-async function load() {
-  const r = await fetch('/api/admin/users'), d = await r.json();
-  const list = document.getElementById('list');
-  if (!r.ok) return list.textContent = d.error + '. Login dulu di halaman utama dengan email admin.';
-  list.replaceChildren(...d.users.map(u => {
-    const card = el('article', '');
-    card.append(el('b', u.name), el('div', `${u.email}, skor ${u.best}${u.banned ? ', diblokir' : ''}`));
-    for (const [action, label] of [['kick', 'Keluarkan'], [u.banned ? 'unban' : 'ban', u.banned ? 'Buka blokir' : 'Blokir'], ['reset', 'Reset skor'], ['delete', 'Hapus']])
-      card.append(el('button', label, { onclick: async () => {
-        if (!confirm(`${label}: ${u.email}?`)) return;
-        await fetch('/api/admin/action', { method: 'POST', body: JSON.stringify({ email: u.email, action }) });
-        load();
-      } }));
-    return card;
-  }));
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Panel admin — NihonSekai</title><link rel="icon" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#080f25;--panel:#101f40cc;--line:#ffffff1f;--tx:#f5f7fc;--mut:#9fb0d3;--amb:#ffca68;--org:#ff9d3e;--mint:#4fd1a5;--red:#ff6b81;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;color:var(--tx);font:500 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;background:radial-gradient(circle at 15% 0,#1d3d72 0,#0e1a36 45%,var(--bg)) fixed;overflow-x:hidden}
+.orb{position:fixed;z-index:0;border-radius:50%;filter:blur(50px);pointer-events:none;animation:float 14s ease-in-out infinite}
+.o1{width:340px;height:340px;top:-130px;right:-90px;background:#ffb54730}.o2{width:400px;height:400px;bottom:-170px;left:-130px;background:#4fd1a52b;animation-delay:-6s}
+header{position:sticky;top:0;z-index:5;background:#0a1530bf;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.bar,.wrap{max-width:1040px;margin:auto;padding-inline:18px}.bar{display:flex;align-items:center;gap:10px;height:62px}
+.brand{font-weight:800;font-size:1.15rem;color:var(--amb);letter-spacing:.04em}.brand span{margin-left:10px;font-size:.9rem;font-weight:500;color:var(--mut);letter-spacing:0}
+.sp{flex:1}.wrap{position:relative;z-index:1;padding-block:22px 64px;display:grid;gap:16px}
+button,.btn{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:12px;padding:10px 16px;color:var(--tx);background:#ffffff14;text-decoration:none;transition:transform .2s var(--ease),background .2s,box-shadow .2s,opacity .2s}
+button:hover,.btn:hover{background:#ffffff26;transform:translateY(-2px)}button:active,.btn:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:wait;transform:none}
+.pri{background:linear-gradient(135deg,var(--amb),var(--org));color:#101a32;font-weight:800}.pri:hover{background:linear-gradient(135deg,var(--amb),var(--org));box-shadow:0 8px 22px #ffb54755}
+.danger{background:linear-gradient(135deg,#ff7a8c,#e8445f);color:#fff}.danger:hover{background:linear-gradient(135deg,#ff7a8c,#e8445f);box-shadow:0 8px 22px #ff6b8155}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+input{font:inherit;color:inherit;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid #3a4c7c;background:#16264a99;transition:border-color .2s,box-shadow .2s}input:focus{outline:0;border-color:var(--mint);box-shadow:0 0 0 3px #4fd1a533}
+.ov{display:flex;align-items:center;gap:34px;flex-wrap:wrap;padding:24px 28px;border-radius:26px;background:linear-gradient(135deg,#16305f,#0f1f44);border:1px solid var(--line);box-shadow:0 24px 60px #0006;animation:rise .8s var(--ease) both}
+.ring{position:relative;width:128px;height:128px;flex:none}.ring svg{width:100%;height:100%}.ring circle{fill:none;stroke-width:8}.tr{stroke:#ffffff14}
+#ra,#rb{stroke-dasharray:0 214;transition:stroke-dasharray 1.4s var(--ease) .2s,stroke-dashoffset 1.4s var(--ease) .2s}#ra{stroke:var(--mint)}#rb{stroke:var(--red)}
+.ring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.ring b{font-size:2rem;line-height:1}.ring span{font-size:.75rem;color:var(--mut)}
+.figs{display:flex;gap:36px;flex-wrap:wrap;margin:0}.figs>div{min-width:96px}.figs dt{display:flex;align-items:center;gap:7px;color:var(--mut);font-size:.85rem}.figs dd{margin:2px 0 0;font-size:2.3rem;font-weight:800;line-height:1.1}
+.d{width:9px;height:9px;border-radius:50%}.d.on{background:var(--mint)}.d.off{background:var(--red)}.d.top{background:var(--amb)}
+.add,.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.add{padding:14px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}.add input,.tools input{flex:1 1 200px}
+.tools .info{color:var(--mut);font-size:.85rem;margin-left:auto}
+.seg{display:flex;gap:2px;padding:4px;border-radius:14px;background:#ffffff0f}.seg button{background:none;padding:7px 14px;border-radius:10px;font-size:.85rem}.seg button:hover{transform:none}.seg .on{background:var(--amb);color:#101a32;font-weight:800}
+.roster{border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(12px);overflow:hidden}
+.row{display:grid;align-items:center;gap:8px 14px;padding:14px 18px;grid-template-areas:"av who sc st acts";grid-template-columns:44px minmax(0,1.5fr) minmax(130px,1fr) 78px auto;transition:background .2s}
+.row+.row{border-top:1px solid var(--line)}.row:hover{background:#ffffff08}.row.off .av,.row.off .who{opacity:.6}.row.in{animation:rise .55s var(--ease) both;animation-delay:calc(var(--i)*45ms)}
+.av{grid-area:av;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;color:#fff}
+.who{grid-area:who;min-width:0}.who b,.who small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who small{color:var(--mut);font-size:.82rem}
+.sc{grid-area:sc;display:flex;align-items:center;gap:10px;font-weight:700}.sc em{font-style:normal;color:var(--mut);font-weight:500}.sc span{white-space:nowrap}
+.m{flex:1;height:7px;border-radius:9px;background:#ffffff14;overflow:hidden}.m i{display:block;width:0;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--mint),var(--amb));transition:width 1.1s var(--ease)}
+.badge{grid-area:st;justify-self:start;font-size:.75rem;font-weight:700;padding:4px 10px;border-radius:99px}.badge.ok{background:#4fd1a529;color:#7ff0c8}.badge.bad{background:#ff6b8129;color:#ff9aab}
+.acts{grid-area:acts;display:flex;flex-wrap:wrap;gap:6px}.mini{padding:7px 11px;font-size:.8rem;border-radius:10px;font-weight:600}
+.mini.bad:hover{background:#ff6b8133;color:#ffc1ca}.mini.warn:hover{background:#ffb54733;color:#ffd9a0}.mini.good:hover{background:#4fd1a533;color:#9ff0d3}
+.sk{height:74px;grid-template-areas:none;background:linear-gradient(100deg,#ffffff06 30%,#ffffff16 50%,#ffffff06 70%) 0 0/300% 100%;animation:shine 1.4s linear infinite}
+.empty{margin:0;padding:48px 18px;text-align:center;color:var(--mut)}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:30;display:grid;gap:8px}.toast{padding:12px 16px;border-radius:14px;background:#16264af5;border:1px solid var(--line);border-left:4px solid var(--mint);box-shadow:0 10px 30px #0008;animation:rise .35s var(--ease) both;transition:opacity .3s,transform .3s}.toast.bad{border-left-color:var(--red)}.toast.out{opacity:0;transform:translateX(24px)}
+#modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:#040a1cb3;backdrop-filter:blur(6px);animation:fade .2s both}#modal[hidden]{display:none}
+.dlg{width:min(100%,380px);padding:24px;border-radius:22px;background:#101f40;border:1px solid var(--line);box-shadow:0 30px 80px #000a;animation:pop .35s cubic-bezier(.2,1.2,.4,1) both}.dlg h3{margin:0 0 6px}.dlg p{margin:0 0 20px;color:var(--mut);overflow-wrap:anywhere}.dlg div{display:flex;gap:8px;justify-content:flex-end}
+@keyframes float{50%{transform:translate(20px,-24px) scale(1.08)}}@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.92) translateY(8px)}}@keyframes shine{to{background-position:-300% 0}}
+@media(max-width:860px){.row{grid-template-areas:"av who st" "sc sc sc" "acts acts acts";grid-template-columns:44px minmax(0,1fr) auto}.tools .info{margin-left:0;width:100%}.ov{gap:22px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Dashboard layout: compact, accessible, and stable on narrow phones. */
+[hidden]{display:none!important}
+button,.btn,input,select{min-height:44px}button,.btn{-webkit-tap-highlight-color:transparent}
+.bar{min-height:68px;height:auto;padding-block:10px}.brand{display:grid;gap:0;line-height:1.15;white-space:nowrap}.brand span{margin:3px 0 0;font-size:.7rem;color:var(--mut)}
+.bar .btn,.bar button{display:flex;align-items:center;justify-content:center;padding:9px 13px;font-size:.82rem;white-space:nowrap}
+button[data-logout]{border:1px solid #ff6b8149;color:#ffaeb9}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:5px 0}
+h1,h2,p{margin:0}h1{font-size:clamp(1.65rem,4.2vw,2.2rem);line-height:1.18;letter-spacing:-.045em}h2{font-size:1.08rem;letter-spacing:-.025em}
+.intro p,.section-head p{color:var(--mut);font-size:.85rem;margin-top:5px}
+.intro button{flex:none}
+.ov{padding:24px;gap:24px;display:grid;grid-template-columns:128px minmax(0,1fr)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}.figs>div{min-width:0;padding:15px 13px;background:#ffffff08;border:1px solid #ffffff0d;border-radius:16px}.figs dt{font-size:.76rem;align-items:flex-start;line-height:1.4}.figs dd{font-size:clamp(1.5rem,4vw,2.3rem);font-variant-numeric:tabular-nums}.d{flex-shrink:0;margin-top:4px}
+.panel{padding:20px;border-radius:22px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(12px)}.section-head{margin-bottom:15px}.add{padding:0;border:0;background:none;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto;align-items:end}.field{display:grid;gap:6px;min-width:0}.field label{font-size:.78rem;color:var(--mut);font-weight:700}.field input{width:100%}.add button{min-height:48px}.field input{min-height:48px}
+.members{display:grid;gap:12px}.tools{align-items:center}.tools input{flex:1 1 215px}.tools select{font:inherit;font-size:.8rem;color:var(--tx);background:#16264a;border:1px solid #3a4c7c;border-radius:12px;padding:8px 10px;max-width:100%}.tools .info{margin:0}.seg{flex:none}.seg button{min-height:40px}
+.table-head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,1fr) 78px 210px;gap:14px;padding:11px 18px 11px 76px;color:var(--mut);font-size:.72rem;letter-spacing:.04em;font-weight:700;background:#09152d80}
+.row{grid-template-columns:44px minmax(0,1.5fr) minmax(130px,1fr) 78px 210px}
+.who b,.who small{overflow-wrap:anywhere;white-space:normal}.acts{justify-content:flex-end}.mini{min-height:40px;padding:7px 10px}.mini.bad{color:#ffb5bf}.mini.warn{color:#ffd49a}.mini.good{color:#9ff0d3}
+.status-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--mut);font-size:.78rem}.status-line span{min-width:0}
+.empty{padding:38px 16px}.empty strong{display:block;color:var(--tx);font-size:1rem;margin-bottom:4px}
+#toasts{left:auto;max-width:min(420px,calc(100vw - 32px))}.toast{overflow-wrap:anywhere}
+.dlg{max-height:90dvh;overflow:auto}.dlg p{line-height:1.65}.dlg .target{margin:12px 0 10px;background:#ffffff0a;padding:12px;border-radius:12px;color:var(--tx);font-size:.84rem;overflow-wrap:anywhere}
+.dlg h3{font-size:1.15rem}.dlg div{flex-wrap:wrap}
+@media(max-width:860px){.table-head{display:none}.row{grid-template-columns:44px minmax(0,1fr) auto}.acts{justify-content:flex-start}.row .mini{flex:1 1 auto}}
+@media(max-width:560px){
+ .bar,.wrap{padding-inline:14px}.bar{gap:6px}.bar .btn,.bar button{padding:8px 11px;font-size:.75rem}.brand{font-size:1rem}.brand span{font-size:.67rem}
+ .wrap{padding-block:18px 45px;gap:14px}.intro{align-items:center}.intro button{padding:9px 11px;font-size:.78rem}
+ .ov{padding:18px;grid-template-columns:92px minmax(0,1fr);gap:14px}.ring{width:92px;height:92px}.ring b{font-size:1.65rem}.ring span{font-size:.66rem}.figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.figs>div{padding:9px 10px}.figs>div:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}.figs>div:last-child dd{font-size:1.45rem}.figs dt{font-size:.72rem}.figs dd{font-size:1.55rem}
+ .panel{padding:15px}.add{grid-template-columns:1fr;gap:12px}.add button{width:100%}.tools{gap:8px}.tools input{flex-basis:100%;width:100%}.seg{flex:1}.seg button{flex:1;padding:7px 9px}.tools select{flex:1;min-width:110px}
+ .row{padding:14px 12px;gap:10px;grid-template-areas:"av who st" "sc sc sc" "acts acts acts";grid-template-columns:38px minmax(0,1fr) auto}.av{width:38px;height:38px;border-radius:12px}.badge{padding:4px 8px;white-space:nowrap;font-size:.7rem}.who b{font-size:.91rem}.who small{font-size:.72rem}.sc{font-size:.78rem}.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.mini{font-size:.75rem;min-height:44px}
 }
-add.onsubmit = async e => {
+@media(max-width:350px){.bar{gap:5px}.bar .btn,.bar button{padding-inline:8px}.ov{grid-template-columns:1fr}.ring{margin:auto}.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.figs>div:last-child{grid-column:auto;display:block}.figs>div{padding:8px}.intro p{font-size:.77rem}}
+</style></head><body>
+<div class="orb o1"></div><div class="orb o2"></div>
+<header><div class="bar"><div class="brand">日本世界<span>Panel admin</span></div><span class="sp"></span><a class="btn" href="/">Kembali</a><button type="button" data-logout>Logout</button></div></header>
+<main class="wrap">
+<section class="intro"><div><h1>Kelola anggota</h1><p>Pendaftaran, akses belajar, dan peringkat.</p></div><button type="button" id="refresh" title="Muat ulang data anggota">↻ Muat ulang</button></section>
+<section class="ov" aria-label="Ringkasan anggota">
+<div class="ring"><svg viewBox="0 0 84 84" aria-hidden="true"><circle class="tr" cx="42" cy="42" r="34"/><g transform="rotate(-90 42 42)"><circle id="ra" cx="42" cy="42" r="34"/><circle id="rb" cx="42" cy="42" r="34"/></g></svg><div><b id="n-total">—</b><span>anggota</span></div></div>
+<dl class="figs"><div><dt><i class="d on"></i>Akses aktif</dt><dd id="n-on">—</dd></div><div><dt><i class="d off"></i>Diblokir</dt><dd id="n-off">—</dd></div><div><dt><i class="d top"></i>Skor tertinggi</dt><dd id="n-top">—</dd></div></dl>
+</section>
+<section class="panel" aria-labelledby="add-title"><div class="section-head"><h2 id="add-title">Daftarkan anggota</h2><p>Masukkan email pelanggan yang sudah membeli akses.</p></div>
+<form id="add" class="add"><div class="field"><label for="em">Email anggota</label><input id="em" name="email" type="email" required maxlength="254" placeholder="nama@email.com" autocomplete="off"></div><div class="field"><label for="nm">Nama (opsional)</label><input id="nm" name="name" maxlength="120" placeholder="Nama anggota" autocomplete="off"></div><button class="pri" type="submit" disabled>+ Daftarkan</button></form></section>
+<section class="members" aria-labelledby="members-title">
+<div class="section-head" style="margin:0"><h2 id="members-title">Daftar anggota</h2><p>Status akses menunjukkan izin belajar, bukan pengguna yang sedang online.</p></div>
+<div class="tools"><input id="q" type="search" placeholder="Cari nama atau email" aria-label="Cari anggota"><div class="seg" id="seg" aria-label="Filter akses"><button type="button" class="on" data-f="all" aria-pressed="true">Semua</button><button type="button" data-f="ok" aria-pressed="false">Aktif</button><button type="button" data-f="ban" aria-pressed="false">Diblokir</button></div><select id="sort" aria-label="Urutkan anggota"><option value="name">Nama A–Z</option><option value="score">Skor tertinggi</option><option value="email">Email A–Z</option></select></div>
+<div class="status-line"><span id="count" role="status" aria-live="polite">Memuat anggota...</span><span id="updated"></span></div>
+<div class="roster"><div class="table-head" aria-hidden="true"><span>ANGGOTA</span><span>SKOR</span><span>AKSES</span><span style="text-align:right">TINDAKAN</span></div><div id="list" aria-busy="true"><div class="row sk" aria-hidden="true"></div><div class="row sk" aria-hidden="true"></div><div class="row sk" aria-hidden="true"></div></div></div>
+</section></main>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mt" aria-describedby="mx"><h3 id="mt"></h3><p class="target" id="target"></p><p id="mx"></p><div><button type="button" id="mno">Batal</button><button type="button" id="mok">Lanjut</button></div></div></div>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, C = 2 * Math.PI * 34;
+let users = [], filter = 'all', enter = true, loaded = false, busy = false, loading = false;
+let confirmationOpen = false;
+const animations = new WeakMap();
+const hue = s => Math.abs([...String(s)].reduce((a,c) => (a*31+c.charCodeAt(0))|0,7)) % 360;
+const score = u => Math.min(613, Math.max(0, Number(u.best) || 0));
+
+function toast(msg, bad = false) {
+  const t = el('div', msg, { className: 'toast' + (bad ? ' bad' : '') });
+  $('toasts').append(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, 4200);
+}
+window.showToast = toast;
+function ask(title, target, details, danger, label) {
+  if (confirmationOpen) return Promise.resolve(false);
+  confirmationOpen = true;
+  return new Promise(res => {
+    const previous = document.activeElement;
+    $('mt').textContent = title; $('target').textContent = target; $('mx').textContent = details;
+    $('mok').textContent = label; $('mok').className = danger ? 'danger' : 'pri';
+    $('modal').hidden = false; $('mno').focus();
+    const done = v => {
+      $('modal').hidden = true; confirmationOpen = false;
+      document.removeEventListener('keydown', key); previous?.focus(); res(v);
+    };
+    const key = e => {
+      if (e.key === 'Escape') { e.preventDefault(); done(false); }
+      if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('mno') ? $('mok') : $('mno')).focus(); }
+    };
+    document.addEventListener('keydown', key);
+    $('mok').onclick = () => done(true); $('mno').onclick = () => done(false);
+    $('modal').onclick = e => { if (e.target === $('modal')) done(false); };
+  });
+}
+function count(n, to) {
+  cancelAnimationFrame(animations.get(n));
+  if (calm) { n.textContent = to; return; }
+  const from = +n.textContent || 0, t0 = performance.now();
+  const f = t => {
+    const p = Math.max(0, Math.min(1, (t - t0) / 650));
+    n.textContent = Math.round(from + (to - from) * (1 - (1-p)**3));
+    if (p < 1) animations.set(n, requestAnimationFrame(f));
+  };
+  animations.set(n, requestAnimationFrame(f));
+}
+function overview() {
+  const on = users.filter(u => !u.banned).length, off = users.length-on, top = Math.max(0,...users.map(score));
+  for (const [id,value] of [['n-total',users.length],['n-on',on],['n-off',off],['n-top',top]]) count($(id),value);
+  const total = users.length || 1, la = C*on/total, lb = C*off/total;
+  $('ra').style.strokeDasharray = `${Math.max(0,la-(off?2:0))} ${C}`;
+  $('rb').style.strokeDasharray = `${Math.max(0,lb-(on?2:0))} ${C}`;
+  $('rb').style.strokeDashoffset = -la;
+}
+const details = {
+  kick: 'Sesi login anggota ini akan diakhiri. Email dan akses yang sudah dibeli tetap terdaftar.',
+  ban: 'Anggota tidak bisa login sampai blokir dibuka. Data anggota tetap tersimpan.',
+  unban: 'Anggota dapat login kembali menggunakan email terdaftar.',
+  reset: 'Skor peringkat anggota ini akan diatur menjadi 0. Aksi ini tidak menghapus email atau akses belajar.',
+  delete: 'Email anggota akan dihapus dari daftar akses dan tidak dapat digunakan untuk login sampai didaftarkan kembali.'
+};
+function row(u,i) {
+  const h = hue(u.email), r = el('article','',{className:'row'+(u.banned?' off':'')+(enter?' in':'')});
+  r.style.setProperty('--i',Math.min(i,8));
+  const av = el('div',String(u.name || u.email || '?')[0].toUpperCase(),{className:'av'});
+  av.setAttribute('aria-hidden','true');
+  av.style.background = `linear-gradient(135deg,hsl(${h} 55% 38%),hsl(${(h+55)%360} 60% 29%))`;
+  const who = el('div','',{className:'who'}); who.append(el('b',u.name||u.email),el('small',u.email));
+  const st = el('span',u.banned?'Diblokir':'Aktif',{className:'badge '+(u.banned?'bad':'ok')});
+  const v = el('span',String(score(u))), m = el('div','',{className:'m'}), fill = el('i','');
+  m.setAttribute('aria-hidden','true'); m.append(fill); v.append(el('em',' / 613'));
+  const pct = score(u)/613*100+'%';
+  if(enter&&!calm) requestAnimationFrame(()=>requestAnimationFrame(()=>fill.style.width=pct)); else fill.style.width=pct;
+  const sc = el('div','',{className:'sc'}); sc.append(m,v);
+  const acts = el('div','',{className:'acts'});
+  for(const [a,l,k] of [['kick','Keluarkan',''],[u.banned?'unban':'ban',u.banned?'Buka blokir':'Blokir',u.banned?'good':'warn'],['reset','Reset skor',''],['delete','Hapus','bad']]){
+    const button = el('button',l,{type:'button',className:'mini '+k, disabled:busy||loading, onclick:()=>run(u,a,l)});
+    button.setAttribute('aria-label',l+' '+u.email);
+    acts.append(button);
+  }
+  r.append(av,who,sc,st,acts);
+  return r;
+}
+function render() {
+  if(!loaded) return;
+  const q = $('q').value.trim().toLowerCase();
+  const rows = users.filter(u => (filter==='all'||(filter==='ban')===!!u.banned)&&(!q||`${u.name||''} ${u.email}`.toLowerCase().includes(q)));
+  const order = $('sort').value, cmp = (a,b) => String(a.name||a.email).localeCompare(String(b.name||b.email),'id');
+  rows.sort((a,b) => order==='score' ? score(b)-score(a)||cmp(a,b) : order==='email'?a.email.localeCompare(b.email):cmp(a,b));
+  $('count').textContent = `${rows.length} dari ${users.length}${users.length===1000?' (batas API)':''} anggota`;
+  if(rows.length) $('list').replaceChildren(...rows.map(row));
+  else {
+    const empty=el('div','',{className:'empty'});
+    empty.append(el('strong',users.length?'Tidak ada hasil':'Belum ada anggota'),el('span',users.length?'Coba kata kunci atau filter lain.':'Daftarkan anggota lewat formulir di atas.'));
+    $('list').replaceChildren(empty);
+  }
+  enter=false;
+}
+function controls() {
+  $('add').querySelector('button').disabled = !loaded||busy||loading;
+  $('refresh').disabled = busy||loading;
+  document.querySelectorAll('.acts button').forEach(b=>b.disabled=busy||loading||!loaded);
+}
+async function load() {
+  if(loading) return false;
+  loading=true; controls(); $('list').setAttribute('aria-busy','true');
+  try {
+    const r=await fetch('/api/admin/users',{cache:'no-store'}),d=await r.json().catch(()=>({}));
+    if(r.status===401||r.status===403){
+      loaded=false; users=[]; $('list').replaceChildren(el('p','Sesi admin berakhir. Silakan login kembali.',{className:'empty'}));
+      $('count').textContent='Sesi berakhir';
+      for(const id of ['n-total','n-on','n-off','n-top']) {cancelAnimationFrame(animations.get($(id)));$(id).textContent='—';}
+      $('ra').style.strokeDasharray='0 '+C; $('rb').style.strokeDasharray='0 '+C;
+      $('updated').textContent='';
+      return false;
+    }
+    if(!r.ok||!Array.isArray(d.users)) throw Error('Gagal memuat anggota');
+    users=d.users; loaded=true; overview(); render();
+    $('updated').textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+    return true;
+  } catch(_) {
+    if(!loaded){$('list').replaceChildren(el('p','Data belum dapat dimuat. Tekan Muat ulang untuk mencoba lagi.',{className:'empty'})); $('count').textContent='Gagal memuat data';}
+    else {$('updated').textContent='Data terakhir • gagal menyegarkan';toast('Gagal menyegarkan data. Data sebelumnya tetap ditampilkan.',true);}
+    return false;
+  } finally {loading=false; $('list').setAttribute('aria-busy','false'); controls();}
+}
+async function post(body,ok) {
+  if(busy||loading||!loaded)return false;
+  busy=true; controls();
+  try {
+    const r=await fetch('/api/admin/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+    if(!r.ok){toast((await r.json().catch(()=>({}))).error||'Aksi gagal. Coba lagi.',true);if(r.status===401||r.status===403)await load();return false;}
+    toast(ok); await load();return true;
+  }catch(_){toast('Koneksi bermasalah. Periksa daftar sebelum mencoba kembali.',true);return false;}
+  finally{busy=false;controls();}
+}
+async function run(u,action,label){
+  if(busy||loading)return;
+  if(!await ask(label+' anggota?',u.email,details[action],action==='delete'||action==='ban'||action==='reset',label))return;
+  await post({email:u.email,action},label+' berhasil');
+}
+$('add').onsubmit=async e=>{
   e.preventDefault();
-  const r = await fetch('/api/admin/action', { method: 'POST', body: JSON.stringify({ action: 'add', email: em.value, name: nm.value }) });
-  if (!r.ok) return alert((await r.json()).error);
-  add.reset(); load();
+  if(busy||loading)return;
+  const email=$('em').value.trim().toLowerCase(), name=$('nm').value.trim();
+  if(users.some(u=>u.email.toLowerCase()===email)){toast('Email ini sudah terdaftar. Aksesnya tidak diubah.',true);return;}
+  if(await post({action:'add',email,name},'Anggota didaftarkan'))$('add').reset();
+};
+$('q').oninput=render;
+$('sort').onchange=render;
+$('refresh').onclick=load;
+$('seg').onclick=e=>{
+  const b=e.target.closest('[data-f]');if(!b)return;
+  filter=b.dataset.f;
+  document.querySelectorAll('#seg button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));});
+  render();
 };
 load();
+})();
 </script>
-
 <script src="/auth.js"></script>
+</body></html>
