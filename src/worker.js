@@ -19,6 +19,9 @@ const cookie = (v, age, device = '') => {
   return h;
 };
 const DEVICE_KEY = 'session:browser:v1';
+const ADMIN_SESSIONS_KEY = 'session:admin:v2';
+const adminSidPattern = /^a2-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SESSION_AGE = 2592000;
 const room = (env, email) => env.SESI.get(env.SESI.idFromName(email));
 const kick = (env, email) => internal(env, email, 'kick');
 const now = () => Math.floor(Date.now() / 1000);
@@ -47,12 +50,64 @@ export class Sesi {
     return task;
   }
   closeSockets(validSid = null) {
+    const keep = new Set(Array.isArray(validSid) ? validSid : validSid ? [validSid] : []);
     for (const ws of this.ctx.getWebSockets()) {
       try {
-        if (validSid && ws.deserializeAttachment()?.sid === validSid) continue;
+        if (keep.has(ws.deserializeAttachment()?.sid)) continue;
         ws.close(4001, 'sesi berakhir');
       } catch (_) { /* A disconnected socket must not block session revocation. */ }
     }
+  }
+  // Only configured administrators use this extra two-slot registry. Existing
+  // member session logic, database schema, and expiry/username keys are unchanged.
+  async adminSessions(email) {
+    const row = await this.env.DB.prepare('SELECT sid FROM users WHERE email=? AND banned=0').bind(email).first();
+    if (!row) return null;
+    const stored = await this.ctx.storage.get(ADMIN_SESSIONS_KEY);
+    if (Array.isArray(stored)) return stored.filter(s => s.expiresAt > now());
+    // Adopt the old single-device admin SID lazily, without logging anyone out.
+    if (!row.sid) return [];
+    const binding = await this.ctx.storage.get(DEVICE_KEY);
+    return [{sid:row.sid, device:binding?.sid === row.sid ? binding.device : '', expiresAt: now()+SESSION_AGE}];
+  }
+  async saveAdminSessions(email, sessions) {
+    // Registry is authoritative, and D1 retains its first session for legacy lookup.
+    await this.ctx.storage.put(ADMIN_SESSIONS_KEY, sessions);
+    await this.env.DB.prepare('UPDATE users SET sid=? WHERE email=?').bind(sessions[0]?.sid ?? null, email).run();
+    this.closeSockets(sessions.map(s=>s.sid));
+  }
+  async adminAction(action, email, sid, device) {
+    const sessions = await this.adminSessions(email);
+    if (!sessions) return reply({error:'Sesi berakhir'},401);
+    const i = sessions.findIndex(s=>s.sid===sid && !!sid);
+    if (action === '/admin-verify') return i>=0 ? reply({valid:true}) : reply({error:'Sesi berakhir'},401);
+    if (action === '/admin-logout') {
+      if (i>=0) await this.saveAdminSessions(email,sessions.filter((_,j)=>j!==i));
+      return reply({},200,cookie('',0));
+    }
+    if (action === '/admin-bind-device') {
+      if (i<0) return reply({error:'Sesi berakhir'},401);
+      const browser = devicePattern.test(sessions[i].device || '') ? sessions[i].device : crypto.randomUUID();
+      sessions[i] = {...sessions[i],device:browser};
+      await this.saveAdminSessions(email,sessions);
+      return reply({device:browser});
+    }
+    if (action === '/admin-login') {
+      // Worker has already verified the configured admin PIN on every login.
+      const d = devicePattern.test(device || '') ? device : '';
+      const j = i>=0 ? i : d ? sessions.findIndex(s=>s.device===d) : -1;
+      const browser = d || (j>=0 && devicePattern.test(sessions[j].device || '') ? sessions[j].device : crypto.randomUUID());
+      if (j<0 && sessions.length>=2) {
+        await this.saveAdminSessions(email,[]);
+        return reply({error:'Batas 2 perangkat admin terlampaui. Semua sesi admin telah dikeluarkan. Silakan masuk kembali.'},409,cookie('',0,browser));
+      }
+      const next = i>=0 ? sessions[i].sid : 'a2-'+crypto.randomUUID();
+      const entry = {sid:next,device:browser,expiresAt:now()+SESSION_AGE};
+      if (j>=0) sessions[j]=entry; else sessions.push(entry);
+      await this.saveAdminSessions(email,sessions);
+      return reply({},200,cookie(next,SESSION_AGE,browser));
+    }
+    return reply({error:'Tidak ditemukan'},404);
   }
   async handle(req) {
     const action = new URL(req.url).pathname;
@@ -102,8 +157,10 @@ export class Sesi {
     const sql = (q, ...v) => this.env.DB.prepare(q).bind(...v);
     if (action === '/live' && req.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
       const email = req.headers.get('X-Sesi-Email'), sid = req.headers.get('X-Sesi-Id');
-      if (!sid || !await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0', email, sid).first())
-        return reply({ error: 'Sesi berakhir' }, 401);
+      const valid = sid && (adminEmails(this.env).includes(email)
+        ? (await this.adminSessions(email))?.some(s=>s.sid===sid)
+        : await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0', email, sid).first());
+      if (!valid) return reply({ error: 'Sesi berakhir' }, 401);
       if (expired(await getUntil(this.env, email))) return reply({error: expiryMessage}, 401);
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
@@ -112,6 +169,10 @@ export class Sesi {
     }
     if (req.method !== 'POST') return reply({ error: 'Metode tidak valid' }, 405);
     const { email, sid, name, days, mode, username, device } = await req.json();
+    if (action.startsWith('/admin-')) {
+      if (!adminEmails(this.env).includes(email)) return reply({error:'Khusus admin'},403);
+      return this.adminAction(action,email,sid,device);
+    }
     if (action === '/member-username') {
       if(adminEmails(this.env).includes(email))return reply({error:'Khusus anggota.'},403);
       if(!sid||!await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0',email,sid).first())return reply({error:'Sesi berakhir'},401);
@@ -208,13 +269,29 @@ export default {
         if (!env.ADMIN_KEY || body.key !== env.ADMIN_KEY) return reply({ error: 'Masukkan kunci admin', needKey: true }, 401);
         await sql('INSERT OR IGNORE INTO users(email,name) VALUES(?1,?2)', email, email.split('@')[0]).run();
       }
-      return internal(env, email, 'login', { sid, device:readDevice(req) });
+      return internal(env, email, admins.includes(email) ? 'admin-login' : 'login', { sid, device:readDevice(req) });
     }
 
     let user = sid && await sql('SELECT * FROM users WHERE sid=? AND banned=0', sid).first();
+    // Existing primary/legacy admin SID must be confirmed by its room; secondary
+    // tokens are discoverable only through configured admin rooms, never member data.
+    if (user && admins.includes(user.email)) {
+      const check = await internal(env,user.email,'admin-verify',{sid});
+      if (check.status===401) user=null;
+      else if (!check.ok) return reply({error:'Pemeriksaan sesi belum tersedia'},503);
+    }
+    if (!user && adminSidPattern.test(sid)) {
+      for (const email of admins) {
+        const check = await internal(env,email,'admin-verify',{sid});
+        if (check.ok) {
+          user=await sql('SELECT * FROM users WHERE email=? AND banned=0',email).first();
+          if (user) break;
+        } else if (check.status!==401) return reply({error:'Pemeriksaan sesi belum tersedia'},503);
+      }
+    }
     if (post && path === '/api/logout') {
       if (!user) return reply({}, 200, cookie('', 0));
-      return internal(env, user.email, 'logout', {sid});
+      return internal(env, user.email, admins.includes(user.email) ? 'admin-logout' : 'logout', {sid});
     }
     const admin = user && admins.includes(user.email);
     let until = null, username = null;
@@ -254,7 +331,7 @@ export default {
     if (path === '/api/me') {
       let headers;
       if (!readDevice(req)) {
-        const r = await internal(env, user.email, 'bind-device', {sid});
+        const r = await internal(env, user.email, admin ? 'admin-bind-device' : 'bind-device', {sid});
         if (!r.ok) return r;
         const {device} = await r.json();
         if (devicePattern.test(device || '')) headers = {'Set-Cookie':deviceCookie(device)};
