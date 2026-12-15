@@ -1,19 +1,65 @@
-const reply = (data, status = 200, headers) => Response.json(data, { status, headers });
+const reply = (data, status = 200, headers) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+const readSid = req => /(?:^|;\s*)sid=([\w-]+)/.exec(req.headers.get('Cookie') || '')?.[1] || '';
+const internal = (env, email, action, data = {}) => room(env, email).fetch('https://sesi/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, ...data }) });
 const cookie = (v, age) => ({ 'Set-Cookie': `sid=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}` });
 const room = (env, email) => env.SESI.get(env.SESI.idFromName(email));
-const kick = (env, email) => room(env, email).fetch('https://sesi/kick');
+const kick = (env, email) => internal(env, email, 'kick');
 
-// Satu ruang per email: memegang koneksi aktif dan memutusnya seketika
+// One room per email serializes session changes and closes revoked connections.
 export class Sesi {
-  constructor(ctx) { this.ctx = ctx; }
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.queue = Promise.resolve(); }
   fetch(req) {
-    if (req.headers.get('Upgrade') === 'websocket') {
+    const task = this.queue.then(() => this.handle(req));
+    this.queue = task.catch(() => {});
+    return task;
+  }
+  closeSockets(validSid = null) {
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        if (validSid && ws.deserializeAttachment()?.sid === validSid) continue;
+        ws.close(4001, 'sesi berakhir');
+      } catch (_) { /* A disconnected socket must not block session revocation. */ }
+    }
+  }
+  async handle(req) {
+    const action = new URL(req.url).pathname;
+    const sql = (q, ...v) => this.env.DB.prepare(q).bind(...v);
+    if (action === '/live' && req.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
+      const email = req.headers.get('X-Sesi-Email'), sid = req.headers.get('X-Sesi-Id');
+      if (!sid || !await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0', email, sid).first())
+        return reply({ error: 'Sesi berakhir' }, 401);
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
+      server.serializeAttachment({ sid });
       return new Response(null, { status: 101, webSocket: client });
     }
-    for (const ws of this.ctx.getWebSockets()) ws.close(4001, 'diganti');
-    return new Response('ok');
+    if (req.method !== 'POST') return reply({ error: 'Metode tidak valid' }, 405);
+    const { email, sid } = await req.json();
+    if (action === '/login') {
+      const next = crypto.randomUUID();
+      // NULL = available; the existing cookie = same browser; different cookie = revoke both.
+      const row = await sql(
+        'UPDATE users SET sid=CASE WHEN sid IS NULL THEN ?2 WHEN sid=?1 THEN sid ELSE NULL END WHERE email=?3 AND banned=0 RETURNING sid',
+        sid || '', next, email
+      ).first();
+      if (!row) return reply({ error: 'Email belum terdaftar atau diblokir. Hubungi admin.' }, 401);
+      if (!row.sid) {
+        this.closeSockets();
+        return reply({ error: 'Email ini sudah aktif di perangkat lain. Semua sesi akun ini telah dikeluarkan. Silakan masuk kembali.' }, 409, cookie('', 0));
+      }
+      return reply({}, 200, cookie(row.sid, 2592000));
+    }
+    if (action === '/logout') {
+      const row = await sql('UPDATE users SET sid=NULL WHERE email=? AND sid=? RETURNING email', email, sid).first();
+      if (row) this.closeSockets();
+      return reply({}, 200, cookie('', 0));
+    }
+    if (action === '/kick') {
+      const active = await sql('SELECT sid FROM users WHERE email=? AND banned=0', email).first();
+      this.closeSockets(active?.sid || null);
+      return reply({});
+    }
+    return reply({ error: 'Tidak ditemukan' }, 404);
   }
 }
 
@@ -23,33 +69,37 @@ export default {
     const sql = (q, ...v) => env.DB.prepare(q).bind(...v);
     const clean = v => String(v || '').trim().toLowerCase();
     const admins = String(env.ADMIN_EMAILS || '').split(',').map(clean);
+    const sid = readSid(req);
     const body = post ? (await req.json().catch(() => null)) || {} : {};
 
     if (post && path === '/api/login') {
       const email = clean(body.email);
+      if (!email) return reply({ error: 'Masukkan email' }, 400);
       if (admins.includes(email)) {
         if (!env.ADMIN_KEY || body.key !== env.ADMIN_KEY) return reply({ error: 'Masukkan kunci admin', needKey: true }, 401);
         await sql('INSERT OR IGNORE INTO users(email,name) VALUES(?1,?2)', email, email.split('@')[0]).run();
       }
-      const sid = crypto.randomUUID();
-      if (!await sql('UPDATE users SET sid=? WHERE email=? AND banned=0 RETURNING email', sid, email).first())
-        return reply({ error: 'Email belum terdaftar atau diblokir. Hubungi admin.' }, 401);
-      await kick(env, email);
-      return reply({}, 200, cookie(sid, 2592000));
+      return internal(env, email, 'login', { sid });
     }
 
-    const sid = /(?:^|; )sid=([\w-]+)/.exec(req.headers.get('Cookie') || '')?.[1];
     const user = sid && await sql('SELECT * FROM users WHERE sid=? AND banned=0', sid).first();
     const admin = user && admins.includes(user.email);
 
     if (!path.startsWith('/api/')) {
       if (path === '/favicon.svg' || path === '/robots.txt') return env.ASSETS.fetch(req);
-      if (!user) return env.ASSETS.fetch(new URL('/login', url));
-      if (path.startsWith('/admin') && !admin) return Response.redirect(url.origin + '/', 302);
-      return env.ASSETS.fetch(req);
+      if (user && path.startsWith('/admin') && !admin) return Response.redirect(url.origin + '/', 302);
+      const asset = await env.ASSETS.fetch(user ? req : new URL('/login', url));
+      const response = new Response(asset.body, asset);
+      response.headers.set('Cache-Control', 'private, no-store');
+      return response;
     }
-    if (!user) return reply({ error: 'Belum login' }, 401);
-    if (path === '/api/live' && req.headers.get('Upgrade') === 'websocket') return room(env, user.email).fetch(req);
+    if (!user) return reply({ error: 'Belum login' }, 401, post && path === '/api/logout' ? cookie('', 0) : {});
+    if (path === '/api/live' && req.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
+      const headers = new Headers(req.headers);
+      headers.set('X-Sesi-Email', user.email);
+      headers.set('X-Sesi-Id', sid);
+      return room(env, user.email).fetch(new Request('https://sesi/live', { headers }));
+    }
     if (path === '/api/progress') {
       if (!post) return new Response((await sql('SELECT data FROM progress WHERE email=?', user.email).first())?.data || '{}', { headers: { 'Content-Type': 'application/json' } });
       const data = JSON.stringify(body);
@@ -60,8 +110,7 @@ export default {
     if (path === '/api/me') return reply({ name: user.name, admin });
     if (path === '/api/top') return reply({ top: (await sql('SELECT name, best FROM users WHERE banned=0 AND best>0 ORDER BY best DESC, at LIMIT 20').all()).results });
     if (post && path === '/api/logout') {
-      await sql('UPDATE users SET sid=NULL WHERE email=?', user.email).run();
-      return reply({}, 200, cookie('', 0));
+      return internal(env, user.email, 'logout', { sid });
     }
     if (post && path === '/api/score') {
       const n = body.score;
