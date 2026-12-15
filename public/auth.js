@@ -18,7 +18,7 @@
   }
   async function api(p, body) {
     const r = await fetch('/api/' + p, {
-      cache: 'no-store',
+      cache: 'no-store', credentials:'same-origin',
       ...(body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     });
     const d = { ...(await r.json().catch(() => ({}))), ok: r.ok, status: r.status };
@@ -33,6 +33,7 @@
     try {
       // Try to save pending progress first, without delaying logout indefinitely.
       if (window.nsSaveProgress) await Promise.race([window.nsSaveProgress().catch(() => {}), new Promise(resolve => setTimeout(resolve, 1500))]);
+      // Revoke on the server before navigating; don't wait for a stalled status check.
       const r = await api('logout', {});
       if (r.ok || r.status === 401) return out(true);
       throw new Error('Logout gagal');
@@ -129,16 +130,17 @@
     expiryTimer=setTimeout(()=>check(true), Math.max(1000, delay+250));
   }
   async function check(force=false, minimum=connected()?HEALTHY_CHECK:FALLBACK_CHECK) {
-    if (leaving || loggingOut) return false;
+    if (leaving || loggingOut) return null;
     if (checking) return checking;
     if (!force && Date.now()-lastCheck<minimum) return !!me;
     lastCheck=Date.now();
     checking = (async () => {
       try {
         const r = await api('me');
-        if (!r.ok || leaving) { renderAdminNavigation(false); return false; }
+        if (r.status === 401) return false;
+        if (!r.ok || leaving) { lastCheck=0; return null; }
         me=r;displayAccount(me);scheduleExpiry();return true;
-      } catch (_) { renderAdminNavigation(false); return false; }
+      } catch (_) { lastCheck=0; return null; }
     })();
     try { return await checking; } finally { checking=null; }
   }
@@ -163,7 +165,8 @@
         if(checking)await checking;
         if(leaving||loggingOut||current!==socket)return;
         const valid=await check(true);
-        if(!valid&&!leaving&&!loggingOut)out();
+        // A timeout or temporary server error is not proof of revocation.
+        if(valid===false&&!leaving&&!loggingOut)out();
       }else if(!document.hidden){await check();}
       if(!leaving&&!loggingOut&&current===socket)scheduleReconnect();
     };
@@ -193,6 +196,7 @@
   check(true);
   listen();
 })();
+
 
 
 
