@@ -1,2 +1,2 @@
 Temporary synthetic file for GitHub access test.
-Version: 1
+Version: 2
