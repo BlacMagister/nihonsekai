@@ -1,0 +1,29 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin NihonSekai</title>
+<style>body{background:#0e1a36;color:#f5f7fc;font-family:system-ui,sans-serif;max-width:640px;margin:auto;padding:16px}a{color:#ffb547}article{background:#16264a;border-radius:14px;padding:14px;margin:10px 0;overflow-wrap:anywhere}button{margin:8px 8px 0 0;padding:8px 14px;border:0;border-radius:10px;background:#ffb547;cursor:pointer}</style>
+<h1>Admin</h1><a href="/">Kembali</a><form id="add"><p><input id="em" type="email" required placeholder="Email anggota"> <input id="nm" placeholder="Nama (opsional)"> <button>Daftarkan</button></p></form><main id="list">Memuat...</main>
+<script>
+const el = (t, x, p) => Object.assign(document.createElement(t), { textContent: x }, p);
+async function load() {
+  const r = await fetch('/api/admin/users'), d = await r.json();
+  const list = document.getElementById('list');
+  if (!r.ok) return list.textContent = d.error + '. Login dulu di halaman utama dengan email admin.';
+  list.replaceChildren(...d.users.map(u => {
+    const card = el('article', '');
+    card.append(el('b', u.name), el('div', `${u.email}, skor ${u.best}${u.banned ? ', diblokir' : ''}`));
+    for (const [action, label] of [['kick', 'Keluarkan'], [u.banned ? 'unban' : 'ban', u.banned ? 'Buka blokir' : 'Blokir'], ['reset', 'Reset skor'], ['delete', 'Hapus']])
+      card.append(el('button', label, { onclick: async () => {
+        if (!confirm(`${label}: ${u.email}?`)) return;
+        await fetch('/api/admin/action', { method: 'POST', body: JSON.stringify({ email: u.email, action }) });
+        load();
+      } }));
+    return card;
+  }));
+}
+add.onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch('/api/admin/action', { method: 'POST', body: JSON.stringify({ action: 'add', email: em.value, name: nm.value }) });
+  if (!r.ok) return alert((await r.json()).error);
+  add.reset(); load();
+};
+load();
+</script>

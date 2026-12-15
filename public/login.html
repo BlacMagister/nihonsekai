@@ -1,0 +1,19 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Masuk — NihonSekai</title><link rel="icon" href="/favicon.svg">
+<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px 0;background:#0e1a36;color:#f5f7fc;font-family:system-ui,sans-serif}form{width:min(88vw,360px);display:grid;gap:12px;text-align:center}h1{color:#ffb547;margin:0}input,button{font:inherit;padding:13px;border-radius:12px;border:1px solid #3a4c7c;background:#16264a;color:inherit}button{background:#ffb547;color:#0e1a36;font-weight:700;border:0}a{color:#4fd1a5}</style>
+<form id="f"><h1>日本世界</h1><p id="msg" role="status">Masuk dengan email yang sudah didaftarkan admin.</p>
+<input id="email" type="email" required autocomplete="email" placeholder="Email kamu">
+<input id="key" type="password" placeholder="Kunci admin" hidden>
+<button>Masuk</button>
+<h2>Akses Rp10.000</h2><ul style="text-align:left;line-height:1.8;margin:0"><li>613 kanji dan kata kerja</li><li>Ulangan pintar dan latihan ujian berwaktu</li><li>Suara bacaan (tergantung dukungan HP)</li><li>Progres tersimpan dan peringkat kuis</li><li>1 akun untuk 1 perangkat aktif</li></ul>
+<a href="https://wa.me/6285719955269?text=Halo%20admin%2C%20saya%20mau%20beli%20akses%20NihonSekai.%20Email%20saya%3A%20" target="_blank" rel="noopener">Beli akses via WhatsApp</a></form>
+<script>
+if (location.search.includes('keluar')) msg.textContent = 'Kamu dikeluarkan: akun ini masuk di perangkat lain atau diakhiri admin.';
+f.onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch('/api/login', { method: 'POST', body: JSON.stringify({ email: email.value, key: key.value }) });
+  if (r.ok) return location.replace('/');
+  const d = await r.json();
+  msg.textContent = d.error;
+  if (d.needKey) { key.hidden = false; key.focus(); }
+};
+</script>
