@@ -1,16 +1,21 @@
+import {recentStarts,START_LIMIT,tooFast} from './quiz-abuse.mjs';
 import {validateProgress,mergeStoredProgress,revision,buildQuiz,publicQuestions,gradeAnswers,liveAttempts,findAttempt} from './learning-integrity.mjs';
 import {quizData} from './quiz-data.mjs';
 import {awardQuizPoints,quizReceipt,quizPointsTotal} from './quiz-points.mjs';
 const KEY='quiz:attempts:v1';
 const TTL=24*60*60;
+const START_KEY='quiz:recent-starts:v1';
 // Called only from the authenticated, per-email serialized Durable Object.
 export async function handleQuiz({storage,action,email,sid,body,sql,reply,now,isAdmin=false,pointsEnabled=false}) {
   const attempts=liveAttempts(await storage.get(KEY),now);
   if(action==='/quiz-start'){
     const questions=buildQuiz(body.ids,body.mode,quizData);
     if(!questions)return reply({error:'Rentang atau mode kuis tidak valid.'},400);
+    const starts=recentStarts(await storage.get(START_KEY),now);
+    if(starts.length>=START_LIMIT)return reply({error:'Terlalu banyak kuis dimulai. Coba lagi dalam satu menit.'},429);
+    await storage.put(START_KEY,[...starts,now]);
     const id=crypto.randomUUID();
-    await storage.put(KEY,[...attempts.slice(-7),{id,sid,version:pointsEnabled?2:1,correct:questions.map(q=>q.correct),counts:questions.map(q=>q.options.length),expiresAt:now+TTL}]);
+    await storage.put(KEY,[...attempts.slice(-7),{id,sid,startedAt:now,version:pointsEnabled?2:1,correct:questions.map(q=>q.correct),counts:questions.map(q=>q.options.length),expiresAt:now+TTL}]);
     return reply({attempt:id,questions:publicQuestions(questions)});
   }
   if(action!=='/quiz-finish')return reply({error:'Tidak ditemukan'},404);
@@ -38,6 +43,7 @@ export async function handleQuiz({storage,action,email,sid,body,sql,reply,now,is
     if(Number.isInteger(attempt.score))return reply({error:'Bukti poin belum tersedia. Hubungi admin.'},409);
     const score=gradeAnswers(attempt.correct,attempt.counts,body.answers);
     if(score===null)return reply({error:'Jawaban kuis belum lengkap atau tidak valid.'},400);
+    if(tooFast(attempt,now))return reply({error:'Kuis selesai terlalu cepat. Tunggu sebentar lalu coba simpan kembali.'},429);
     result=await awardQuizPoints({sql,email,sid,isAdmin,id:attempt.id,score,total:attempt.correct.length});
     if(!result)return reply({error:'Poin belum dapat disimpan.'},409);
   }

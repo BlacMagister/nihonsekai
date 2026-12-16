@@ -41,5 +41,5 @@ test('quiz finish validates transcript, binds session, preserves existing high s
 test('eight full-length quiz attempts fit in a compact storage registry',async()=>{
  const db=memoryDB(),m=new Map(),sizes=[];const storage={async get(k){return structuredClone(m.get(k));},async put(k,v){sizes.push(new TextEncoder().encode(JSON.stringify(v)).length);m.set(k,structuredClone(v));}};
  for(let i=0;i<9;i++){const r=await handleQuiz({storage,action:'/quiz-start',email,sid:'synthetic',body:{ids:Array.from({length:613},(_,j)=>j+1),mode:'meaning'},sql:db.sql,reply,now:100+i});assert.equal(r.status,200);}
- assert.ok(Math.max(...sizes)<65536);assert.equal([...m.values()][0].length,8);
+ assert.ok(Math.max(...sizes)<65536);assert.equal(m.get('quiz:attempts:v1').length,8);
 });
