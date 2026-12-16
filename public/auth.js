@@ -46,24 +46,45 @@
       if (!socket || socket.readyState === WebSocket.CLOSED) listen();
     }
   }
-  async function loadRank() {
-    if (rankPending) return rankPending;
-    if (rankAt && Date.now()-rankAt<RANK_TTL) return;
-    const list = $('rank-list'); if (!list) return;
-    rankPending = (async()=>{
-    try {
-      const r = await api('top');
-      if (!r.ok || !Array.isArray(r.top)) throw Error('Peringkat belum tersedia');
-      list.replaceChildren(...r.top.map((u,i)=>{
-        const item=el('li','',{className:'rank-row'});
-        item.append(el('span',String(i+1),{className:'rank-pos'}),el('span',u.name||'Anggota',{className:'rank-name'}),el('span',`${u.best} benar`,{className:'rank-score'}));return item;
-      }));
-      if(!r.top.length)list.replaceChildren(el('li','Belum ada skor kuis.',{className:'rank-message'}));
-      rankAt=Date.now();
-    } catch (_) {list.replaceChildren(el('li','Peringkat belum dapat dimuat. Buka kembali menu ini untuk mencoba lagi.',{className:'rank-message'}));}
-    })();
-    try { await rankPending; } finally {rankPending=null;}
+  const rankView=$('view-rank'), rankButton=$('rank-refresh'), rankStatus=$('rank-status'), rankMotion=$('rank-motion');
+  let rankCount=null;
+  function rankState(state,message){
+    if(rankView)rankView.dataset.state=state;
+    if(rankStatus)rankStatus.textContent=message;
+    if(rankButton)rankButton.disabled=state==='loading';
+    $('rank-list')?.setAttribute('aria-busy',String(state==='loading'));
   }
+  async function loadRank(force=false) {
+    if(leaving||loggingOut)return;
+    if(rankPending)return rankPending;
+    if(!force&&rankAt&&Date.now()-rankAt<RANK_TTL)return;
+    const list=$('rank-list');if(!list)return;
+    rankState('loading',rankCount===null?'Memuat peringkat…':'Memperbarui peringkat…');
+    rankPending=(async()=>{
+      try{
+        const r=await api('top');
+        if(leaving||loggingOut)return;
+        if(!r.ok||!Array.isArray(r.top)||r.top.length>20||!r.top.every(u=>u&&typeof u.name==='string'&&Number.isInteger(u.best)&&u.best>0&&u.best<=613))throw Error('Peringkat belum tersedia');
+        const rows=r.top.map((u,i)=>{
+          const row=el('li','',{className:'rank-row rank-arrive'});row.dataset.place=String(i+1);row.style.setProperty('--row',String(Math.min(i,9)));
+          const score=el('span',String(u.best),{className:'rank-score'});score.append(el('small','benar'));
+          row.append(el('span',String(i+1),{className:'rank-pos'}),el('span',u.name||'Anggota',{className:'rank-name'}),score);return row;
+        });
+        list.replaceChildren(...rows);rankCount=rows.length;rankAt=Date.now();
+        const summary=$('rank-summary');if(summary)summary.textContent=rankCount?`${rankCount} anggota · skor terbaik`:'Belum ada skor tercatat';
+        rankState(rankCount?'ready':'empty',rankCount?'Peringkat terbaru berhasil dimuat.':'Belum ada skor kuis. Selesaikan kuis untuk mencatat skor terbaikmu.');
+      }catch(_){rankAt=0;rankState('error',rankCount===null?'Peringkat belum dapat dimuat. Tekan Muat ulang untuk mencoba lagi.':'Gagal memperbarui. Peringkat terakhir tetap ditampilkan.');}
+    })();
+    try{await rankPending;}finally{rankPending=null;}
+  }
+  rankButton?.addEventListener('click',()=>loadRank(true));
+  rankMotion?.addEventListener('click',()=>{
+    const paused=rankMotion.getAttribute('aria-pressed')!=='true';
+    rankMotion.setAttribute('aria-pressed',String(paused));rankMotion.textContent=paused?'Putar animasi':'Jeda animasi';
+    if(rankView)rankView.dataset.motion=paused?'off':'on';
+  });
+  function rankVisibility(){if(rankView)rankView.dataset.pageHidden=String(document.hidden);}
+  document.addEventListener('visibilitychange',rankVisibility);rankVisibility();
   // Admin controls do not exist in the initial HTML or the member DOM.
   // Only a confirmed, boolean administrator role can insert the two shortcuts.
   function renderAdminNavigation(allowed) {
@@ -189,7 +210,7 @@
     if (e.target.closest('[data-logout]')) logout();
   });
   window.nsRefreshRank = () => {rankAt=0;if(document.getElementById('view-rank')?.classList.contains('active'))loadRank();};
-  document.querySelector('[data-tab="rank"]')?.addEventListener('click', loadRank);
+  document.querySelector('[data-tab="rank"]')?.addEventListener('click',()=>loadRank());
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();else{clearTimeout(retry);retry=null;}});
   window.addEventListener('focus',wake);
   window.addEventListener('pageshow',wake);

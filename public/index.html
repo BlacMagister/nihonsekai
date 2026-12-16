@@ -856,6 +856,7 @@ header.ns-top .ns-word small{font:400 .68rem/1 'DotGothic16','Zen Kaku Gothic Ne
 }
 </style>
 <link rel="stylesheet" href="/profile.css">
+<link rel="stylesheet" href="/rank.css">
 </head>
 <body>
 
@@ -1087,7 +1088,30 @@ header.ns-top .ns-word small{font:400 .68rem/1 'DotGothic16','Zen Kaku Gothic Ne
 <!-- TOAST -->
 <div class="toast" id="toast"></div>
 
-<section class="view" id="view-rank"><div class="view-heading"><h2>Peringkat kuis</h2><p>20 skor terbaik anggota NihonSekai.</p></div><ol id="rank-list" aria-live="polite"><li class="rank-message">Memuat peringkat saat dibuka…</li></ol></section>
+<section class="view" id="view-rank" aria-labelledby="rank-title" data-state="idle" data-motion="on">
+  <div class="rank-heading"><div><p class="rank-kicker"><span lang="ja">招き猫</span> / Kucing keberuntungan</p><h2 id="rank-title">Peringkat kuis</h2><p>20 skor terbaik anggota NihonSekai.</p></div><span class="rank-edition" aria-hidden="true">NIHON<br>SEKAI</span></div>
+  <div class="rank-board">
+    <div class="rank-hero">
+      <div class="rank-hero-copy"><span class="rank-tag">Papan prestasi</span><h3>Setiap jawaban<br>berarti.</h3><p>Terus berlatih, satu langkah setiap hari.</p><button id="rank-motion" type="button" aria-pressed="false">Jeda animasi</button></div>
+      <svg class="rank-cat" viewBox="0 0 160 142" aria-hidden="true" focusable="false" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 129H144" stroke="#a38b68" stroke-width="1.5" stroke-dasharray="3 4"/>
+        <ellipse cx="80" cy="127" rx="49" ry="5" fill="#d5c3a1"/>
+        <path d="M110 112Q147 105 135 83Q130 75 123 82Q119 89 126 95Q126 103 112 104" fill="#f8ebcf" stroke="#26334b" stroke-width="2.5"/>
+        <path d="M49 76Q37 89 41 111Q44 126 64 126H102Q121 124 121 106Q119 84 108 76" fill="#fff6e2" stroke="#26334b" stroke-width="2.5"/>
+        <g class="rank-paw"><path d="M104 79Q118 79 124 65L127 41Q129 32 136 34Q143 35 142 45L140 76Q137 96 121 102" fill="#fff6e2" stroke="#26334b" stroke-width="2.5"/><path d="M132 39v6m5-5v6" stroke="#a38b68" stroke-width="1.5"/></g>
+        <path d="M40 48L37 16Q37 12 43 15L65 29Q80 24 95 29L117 15Q123 12 123 18L121 48Q132 74 109 85Q80 99 52 85Q29 74 40 48Z" fill="#fff6e2" stroke="#26334b" stroke-width="2.5"/>
+        <path d="M44 22L56 32 45 37ZM116 22L104 32 116 37Z" fill="#e9a095"/><path d="M72 30Q78 42 87 30" stroke="#cf8d44" stroke-width="7"/>
+        <path d="M55 59q5-6 10 0m30 0q5-6 10 0" stroke="#26334b" stroke-width="2.8"/><path d="M76 68L80 71 84 68M80 71v4m0 0q-5 5-10 0m10 0q5 5 10 0" stroke="#26334b" stroke-width="2"/>
+        <path d="M45 67l-10-2m10 7-10 2m80-7 10-2m-10 7 10 2" stroke="#a38b68" stroke-width="1.7"/><ellipse cx="55" cy="69" rx="5" ry="3" fill="#e9a095"/><ellipse cx="105" cy="69" rx="5" ry="3" fill="#e9a095"/>
+        <path d="M52 85Q80 99 108 85L105 94Q80 107 55 94Z" fill="#b94139" stroke="#26334b" stroke-width="1.8"/><circle cx="80" cy="101" r="7" fill="#ffb547" stroke="#26334b" stroke-width="1.8"/><path d="M77 102h6m-3 0v3" stroke="#26334b" stroke-width="1.3"/>
+        <path d="M52 112q6-5 13 0m30 0q6-5 13 0" stroke="#a38b68" stroke-width="1.8"/>
+      </svg>
+    </div>
+    <div class="rank-board-head"><div><h3>Daftar peringkat</h3><p id="rank-summary">Skor terbaik dari server.</p></div><button id="rank-refresh" type="button" aria-label="Muat ulang peringkat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-2 7M20 4v6h-6"/></svg><span>Muat ulang</span></button></div>
+    <p id="rank-status" role="status" aria-live="polite">Peringkat dimuat saat dibuka.</p>
+    <ol id="rank-list" aria-label="Peringkat berdasarkan skor" aria-busy="false"></ol>
+  </div>
+</section>
 <section class="view" id="view-account" aria-labelledby="profile-title" data-ready="false">
   <div class="profile-heading"><div><div class="profile-eyebrow"><span lang="ja">会員証</span> / Kartu anggota</div><h2 id="profile-title">Akun saya</h2><p>Identitas belajar dan pengaturan aksesmu.</p></div><span class="profile-page-mark" aria-hidden="true">NIHON<br>SEKAI</span></div>
   <div class="profile-layout">
