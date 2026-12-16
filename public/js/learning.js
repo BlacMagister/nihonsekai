@@ -280,9 +280,9 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.setAttribute('aria-pressed','true');
     if (btn.dataset.tab !== 'flashcard') stopAutoFlip();
     document.getElementById('view-' + btn.dataset.tab).classList.add('active');
-    const names={flashcard:'Flashcard',verbs:'Kata kerja',list:'Kosakata',kana:'Hiragana & Katakana',review:'Kartu sulit',quiz:'Kuis',latihan:'Latihan',rank:'Peringkat',account:'Akun'};
+    const names={flashcard:'Flashcard',verbs:'Kata kerja',list:'Kosakata',kana:'Hiragana & Katakana',review:'Kartu sulit',quiz:'Kuis',latihan:'Latihan',rank:'Peringkat',study:'Buku belajar',account:'Akun'};
     document.getElementById('ns-current-name').textContent=names[btn.dataset.tab];
-    const order={flashcard:'01',verbs:'02',list:'03',kana:'04',review:'05',quiz:'06',latihan:'07',rank:'08',account:'09'};
+    const order={flashcard:'01',verbs:'02',list:'03',kana:'04',review:'05',quiz:'06',latihan:'07',rank:'08',study:'09',account:'10'};
     document.getElementById('ns-current-no').textContent=order[btn.dataset.tab];
     document.getElementById('ns-open').classList.toggle('current',btn.hidden);
     // The other views already have a title; keep only the compact label on the flashcard/list/quiz views.
@@ -556,7 +556,7 @@ function showResult() {
       qzCorrect=d.score;const p=Math.round(d.score/answers.length*100);document.getElementById('result-pct').textContent=p+'%';document.getElementById('result-emoji').textContent=p>=80?'🏆':p>=50?'🌟':'💪';sub.textContent='Benar '+d.score+' dari '+answers.length+' soal · hasil terverifikasi.';
       if(hasPoints){const earned=document.createElement('strong'),balance=document.createElement('span');earned.textContent='+'+d.pointsEarned.toLocaleString('id-ID')+' poin';balance.textContent='Total '+d.pointsTotal.toLocaleString('id-ID')+' poin'+(d.legacy?' · hasil sebelum sistem poin':'');award.replaceChildren(earned,balance);award.hidden=false;}
       else sub.textContent+=' Sistem poin belum aktif; rekor kuis tetap tercatat.';
-      window.nsRefreshRank?.();
+      window.nsRefreshRank?.();window.nsRefreshStudy?.();
     }catch(e){if(generation===qzGeneration){sub.textContent='Hasil lokal: '+qzCorrect+' / '+answers.length+' · poin belum terkonfirmasi. '+e.message+' ';sub.append(retry);retry.hidden=false;}}
     finally{saving=false;}
   };

@@ -61,6 +61,7 @@ async function sync(){
   try{await saving;}finally{saving=null;sending='';}
 }
 window.nsProgressReady=()=>loaded;
+window.nsStudyProgress=()=>loaded?{known:Object.values(P.box).filter(b=>b[0]>=3).length,hard:hardCardKeys.size}:null;
 window.nsProgressChanged=()=>{persist();clearTimeout(retryTimer);retryTimer=setTimeout(sync,700);};
 async function load(){
   if(loading||loaded)return;loading=true;
@@ -79,7 +80,7 @@ async function load(){
         notice('Draft lokal dan progres server berbeda pada kartu yang sama. Data server tetap aman.',()=>{if(!confirm('Gunakan versi server dan buang draft lokal yang belum tersimpan?'))return;version=remote.tag;base=remote.state;saved=JSON.stringify(remote.state);applyState(remote.state);blocked=false;persist();clearNotice();},'Gunakan versi server');
       }else next=result.next;}
     }
-    applyState(next);loaded=true;if(activity==='home')home();if($('view-quiz')?.classList.contains('active')&&!qzAttempt)renderQuizQuestion();persist();if(!blocked){clearNotice();sync();}
+    applyState(next);loaded=true;window.dispatchEvent(new Event('ns-progress-ready'));if(activity==='home')home();if($('view-quiz')?.classList.contains('active')&&!qzAttempt)renderQuizQuestion();persist();if(!blocked){clearNotice();sync();}
   }catch(e){notice(e.message+' Data server tidak diubah.',load);if(activity==='home')home();}
   finally{loading=false;}
 }
