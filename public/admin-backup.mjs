@@ -1,3 +1,4 @@
+import {sealArchive,openArchive,savedKey,rememberKey,getOrCreateKey,validateRecoveryKey} from './admin-recovery-key.mjs';
 // Encrypted customer roster. Only ciphertext is downloaded; the passphrase never leaves the browser.
 export const FORMAT='nihonsekai-customer-roster';
 const VERSION=1, ITERATIONS=600000, MAX_ROWS=50000, MAX_BYTES=20*1024*1024;
@@ -69,25 +70,54 @@ export async function importMissing(rows,fetcher=fetch,onProgress=()=>{}){
 }
 export function initCustomerBackup(){
  const $=id=>document.getElementById(id),root=$('customer-backup');if(!root)return;
- const status=$('backup-status'),exp=$('backup-export'),preview=$('backup-preview'),restore=$('backup-import'),password=$('backup-password'),again=$('backup-confirm'),file=$('backup-file');
+ const status=$('backup-status'),exp=$('backup-export'),preview=$('backup-preview'),restore=$('backup-import'),file=$('backup-file'),keyFile=$('backup-key-file'),keyExport=$('backup-key-export');
  let busy=false,pending=null;
  const message=(v,bad=false)=>{status.textContent=v;status.dataset.error=String(bad);};
  const invalidate=()=>{pending=null;restore.disabled=true;};
- file.addEventListener('change',invalidate);password.addEventListener('input',invalidate);
+ file.addEventListener('change',invalidate);keyFile.addEventListener('change',invalidate);
  const run=async fn=>{
-  if(busy)return;busy=true;exp.disabled=preview.disabled=restore.disabled=true;file.disabled=password.disabled=again.disabled=true;root.setAttribute('aria-busy','true');
+  if(busy)return;busy=true;exp.disabled=preview.disabled=restore.disabled=keyExport.disabled=true;file.disabled=keyFile.disabled=true;root.setAttribute('aria-busy','true');
   try{await fn();}catch(e){message(e instanceof Error?e.message:'Operasi gagal.',true);}
-  finally{busy=false;exp.disabled=preview.disabled=false;restore.disabled=!pending?.length;file.disabled=password.disabled=again.disabled=false;root.setAttribute('aria-busy','false');password.value=again.value='';}
+  finally{busy=false;exp.disabled=preview.disabled=keyExport.disabled=false;restore.disabled=!pending?.length;file.disabled=keyFile.disabled=false;root.setAttribute('aria-busy','false');}
  };
+ const download=(text,name)=>{
+  const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ };
+ keyExport.addEventListener('click',()=>run(async()=>{
+  invalidate();const key=await savedKey();
+  if(!key)throw Error('Belum ada kunci. Unduh backup terlebih dahulu.');
+  if(!confirm('Unduh kunci pemulihan? Siapa pun yang memiliki kunci dan file backup dapat membaca data pelanggan. Simpan terpisah dan jangan bagikan.'))return;
+  download(JSON.stringify(key),'nihonsekai-kunci-'+key.id.slice(0,12)+'.nskey.json');
+  message('Kunci disiapkan untuk diunduh. Simpan terpisah dari file backup.');
+ }));
  exp.addEventListener('click',()=>run(async()=>{
-  invalidate();const pass=password.value;passwordOK(pass);if(pass!==again.value)throw Error('Konfirmasi frasa sandi tidak sama.');
-  message('Mengambil seluruh daftar dan mengenkripsi…');const snapshot=await fetchRoster(),encrypted=await encryptRoster(snapshot,pass);
-  const url=URL.createObjectURL(new Blob([encrypted],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='nihonsekai-pelanggan-'+new Date().toISOString().replace(/[:.]/g,'-')+'.nsbackup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  message(snapshot.customers.length+' anggota disiapkan untuk diunduh. Simpan file dan frasa sandi secara terpisah.');
+  invalidate();message('Mengambil seluruh daftar dan mengenkripsi…');
+  const snapshot=await fetchRoster(),key=await getOrCreateKey(),encrypted=await sealArchive(snapshot,key);
+  download(encrypted,'nihonsekai-pelanggan-'+new Date().toISOString().replace(/[:.]/g,'-')+'.nsbackup.json');
+  message(snapshot.customers.length+' anggota disiapkan untuk diunduh. Unduh juga kunci pemulihan dan simpan di tempat terpisah.');
  }));
  preview.addEventListener('click',()=>run(async()=>{
   invalidate();const selected=file.files?.[0];if(!selected||selected.size>MAX_BYTES)throw Error('Pilih file backup maksimal 20 MB.');
-  message('Memeriksa file dan daftar terkini…');const backup=await decryptRoster(await selected.text(),password.value),live=await fetchRoster(),result=compareRoster(backup,live);
+  message('Memeriksa file dan daftar terkini…');
+  const text=await selected.text();let archive;try{archive=JSON.parse(text);}catch(_){throw Error('File bukan JSON valid.');}
+  let backup;
+  if(archive?.format===FORMAT&&archive.version===1){
+   const pass=prompt('Backup versi lama masih memakai frasa sandi. Masukkan sandi lama:');
+   if(pass===null){message('Pemeriksaan dibatalkan.');return;}
+   backup=await decryptRoster(text,pass);
+  }else{
+   if(archive?.format!==FORMAT||archive.version!==2||typeof archive.keyId!=='string'||!/^[a-f0-9]{64}$/.test(archive.keyId))throw Error('Format backup tidak didukung.');
+   const selectedKey=keyFile.files?.[0];let key;
+   if(selectedKey){
+    if(selectedKey.size>4096)throw Error('File kunci terlalu besar.');
+    key=await validateRecoveryKey(JSON.parse(await selectedKey.text()));
+   }else key=await savedKey(archive.keyId);
+   if(!key)throw Error('Kunci tidak ditemukan di browser ini. Pilih file kunci pemulihan yang sesuai.');
+   backup=validateRoster(await openArchive(archive,key));
+   if(selectedKey){await rememberKey(key);keyFile.value='';}
+  }
+  const live=await fetchRoster(),result=compareRoster(backup,live);
   pending=result.missing;const expired=pending.filter(r=>r.expiresAt!==null&&r.expiresAt<=Date.now()/1000).length,blocked=pending.filter(r=>r.banned).length;
   message('Backup '+new Date(backup.createdAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB: '+result.total+' anggota; '+result.existing+' sudah terdaftar; '+pending.length+' belum terdaftar ('+expired+' kedaluwarsa, '+blocked+' diblokir). Akun yang sudah ada tidak akan diubah.');
  }));
