@@ -1,3 +1,5 @@
+import {handleQuiz,handleProgress} from './learning-routes.mjs';
+import {activeRanking,adminPage} from './learning-integrity.mjs';
 const reply = (data, status = 200, headers) => {
   const h = new Headers(headers);
   h.set('Cache-Control', 'no-store');
@@ -119,6 +121,12 @@ export class Sesi {
         const values = await this.ctx.storage.list({ prefix: 'member:' });
         return reply({ entries: [...values].map(([key, value]) => [key.slice(7), value]) });
       }
+      if (action === '/policy-members') {
+        if (!Array.isArray(members) || members.length>60 || !members.every(v=>typeof v==='string')) return reply({error:'Daftar anggota tidak valid'},400);
+        const emails=[...new Set(members)], keys=emails.flatMap(email=>['member:'+email,'username:member:'+email]);
+        const values=keys.length?await this.ctx.storage.get(keys):new Map();
+        return reply({entries:emails.map(email=>({email,until:values.get('member:'+email)??null,username:values.get('username:member:'+email)??null}))});
+      }
       if (action === '/policy-usernames') {
         const emails = Array.isArray(members) ? members.slice(0,20).filter(v=>typeof v==='string') : [];
         const keys = emails.map(email=>'username:member:'+email);
@@ -168,7 +176,15 @@ export class Sesi {
       return new Response(null, { status: 101, webSocket: client });
     }
     if (req.method !== 'POST') return reply({ error: 'Metode tidak valid' }, 405);
-    const { email, sid, name, days, mode, username, device } = await req.json();
+    const payload=await req.json();
+    const { email, sid, name, days, mode, username, device } = payload;
+    if (action === '/quiz-start' || action === '/quiz-finish') {
+      const isAdmin=adminEmails(this.env).includes(email);
+      const valid=sid&&(isAdmin?(await this.adminSessions(email))?.some(s=>s.sid===sid):await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0',email,sid).first());
+      if(!valid)return reply({error:'Sesi berakhir'},401);
+      if(expired(await getUntil(this.env,email)))return reply({error:expiryMessage,expired:true},401);
+      return handleQuiz({storage:this.ctx.storage,action,email,sid,body:payload,sql,reply,now:now()});
+    }
     if (action.startsWith('/admin-')) {
       if (!adminEmails(this.env).includes(email)) return reply({error:'Khusus admin'},403);
       return this.adminAction(action,email,sid,device);
@@ -321,12 +337,10 @@ export default {
       headers.set('X-Sesi-Id', sid);
       return room(env, user.email).fetch(new Request('https://sesi/live', { headers }));
     }
-    if (path === '/api/progress') {
-      if (!post) return new Response((await sql('SELECT data FROM progress WHERE email=?', user.email).first())?.data || '{}', { headers: { 'Content-Type': 'application/json' } });
-      const data = JSON.stringify(body);
-      if (data.length > 100000) return reply({ error: 'Data terlalu besar' }, 400);
-      await sql('INSERT INTO progress(email,data) VALUES(?1,?2) ON CONFLICT(email) DO UPDATE SET data=?2', user.email, data).run();
-      return reply({});
+    if (path === '/api/progress') return handleProgress({req,body,user,sql,reply});
+    if (path === '/api/quiz/start' || path === '/api/quiz/finish') {
+      if(!post)return reply({error:'Metode tidak valid'},405);
+      return internal(env,user.email,path.endsWith('/start')?'quiz-start':'quiz-finish',{sid,ids:body.ids,mode:body.mode,attempt:body.attempt,answers:body.answers});
     }
     if (path === '/api/me') {
       let headers;
@@ -346,21 +360,29 @@ export default {
       return internal(env,user.email,'member-username',{sid,username:value});
     }
     if (path === '/api/top') {
-      const rows=(await sql('SELECT email, name, best FROM users WHERE banned=0 AND best>0' + memberOnly + ' ORDER BY best DESC, at LIMIT 20', ...admins).all()).results;
-      const names=new Map(rows.length?(await policy(env,'usernames',{members:rows.map(u=>u.email)})).entries:[]);
-      return reply({top:rows.map(({email,name,best})=>({name:names.has(email)?'@'+names.get(email):name,best}))});
+      if(req.method!=='GET')return reply({error:'Metode tidak valid'},405);
+      const top=[], checkedAt=now();
+      // Fetch further batches when higher-ranked members have expired.
+      for(let offset=0;top.length<20;offset+=60){
+        const rows=(await sql('SELECT email, name, best FROM users WHERE banned=0 AND best>0' + memberOnly + ' ORDER BY best DESC, at, email LIMIT 60 OFFSET ?', ...admins,offset).all()).results;
+        if(!rows.length)break;
+        const settings=(await policy(env,'members',{members:rows.map(u=>u.email)})).entries;
+        top.push(...activeRanking(rows,settings,checkedAt).slice(0,20-top.length));
+        if(rows.length<60)break;
+      }
+      return reply({top});
     }
-    if (post && path === '/api/score') {
-      const n = body.score;
-      if (!Number.isInteger(n) || n < 0 || n > 613) return reply({ error: 'Skor tidak valid' }, 400);
-      await sql('UPDATE users SET at=CASE WHEN ?1>best THEN unixepoch() ELSE at END, best=MAX(best,?1) WHERE email=?2', n, user.email).run();
-      return reply({});
-    }
+    if(path==='/api/score')return reply({error:'Skor langsung tidak lagi diterima. Muat ulang untuk kuis terverifikasi.'},410);
     if (!admin) return reply({ error: 'Khusus admin' }, 403);
     if (path === '/api/admin/users') {
-      const rows = (await sql('SELECT email, name, best, banned, sid IS NOT NULL AS hasSession FROM users WHERE 1=1' + memberOnly + ' ORDER BY name LIMIT 1000', ...admins).all()).results;
-      const entries = new Map((await policy(env, 'list')).entries);
-      return reply({accessVersion:1,users: rows.map(u => ({...u, expiresAt: entries.get(u.email) ?? null}))});
+      if(req.method!=='GET')return reply({error:'Metode tidak valid'},405);
+      const cursor=url.searchParams.get('cursor')??'';
+      if(cursor.length>320)return reply({error:'Cursor tidak valid'},400);
+      const rows=(await sql('SELECT email, name, best, banned, sid IS NOT NULL AS hasSession FROM users WHERE email>?' + memberOnly + ' ORDER BY email LIMIT 61',cursor,...admins).all()).results;
+      const {page,nextCursor}=adminPage(rows,60);
+      const settings=page.length?(await policy(env,'members',{members:page.map(u=>u.email)})).entries:[];
+      const entries=new Map(settings.map(x=>[x.email,x]));
+      return reply({accessVersion:1,nextCursor,users:page.map(u=>({...u,expiresAt:entries.get(u.email)?.until??null}))});
     }
     if (post && path === '/api/admin/action') {
       const email = clean(body.email), action = body.action;
