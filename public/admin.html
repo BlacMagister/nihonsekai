@@ -73,6 +73,7 @@ dialog h3{font:800 1.3rem "Shippori Mincho",serif;margin-bottom:10px}.tg{backgro
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.train{display:none}.tick{white-space:normal}}
 .board:before{pointer-events:none}.board:after{opacity:.25}
 @media(max-width:380px){.top{flex-wrap:wrap}.row{grid-template-columns:36px minmax(0,1fr);grid-template-areas:"s w" "a a" "m m" "x x"}.acc{justify-items:start;text-align:left}.seal{width:34px;height:34px}.odo{font-size:2rem}.st{padding-inline:7px}}
+#customer-backup{display:grid;gap:12px;min-width:0}.backup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}.backup-grid .fd{min-width:0}.backup-grid input{width:100%;min-width:0}.backup-grid button{min-height:44px;white-space:normal}#backup-status{min-height:1.4em;overflow-wrap:anywhere;color:var(--mi)}#backup-status[data-error=true]{color:var(--shu)}@media(max-width:580px){.backup-grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence baseFrequency=".9" numOctaves="2" seed="4" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.4"/></filter></svg>
 <header class="top"><a class="mark" href="/"><b>日本世界</b><small>駅務室 · Ruang petugas</small></a><i class="rail" aria-hidden="true"></i><time id="clk" class="led" aria-label="Waktu sekarang (WIB)"></time><a class="b" href="/">Situs</a><button class="b" type="button" data-logout>Keluar</button></header>
@@ -100,6 +101,10 @@ dialog h3{font:800 1.3rem "Shippori Mincho",serif;margin-bottom:10px}.tg{backgro
 <div class="fd"><label for="new-days">Masa aktif (hari) — 0 = tanpa batas</label><input id="new-days" type="number" inputmode="numeric" min="0" max="3650" step="1" required placeholder="30"></div>
 <button class="b pri" type="submit" disabled>発券 · Terbitkan akses</button></form></section>
 </div>
+<section class="card" id="customer-backup" aria-labelledby="backup-title" aria-busy="false">
+<p class="k">ARSIP ANGGOTA</p><h2 id="backup-title">Backup &amp; impor pelanggan</h2><p class="mu">Unduh semua pelanggan, termasuk yang diblokir dan kedaluwarsa. File dienkripsi di perangkat ini.</p>
+<div class="backup-grid"><div class="fd"><label for="backup-password">Frasa sandi backup (minimal 12 karakter)</label><input id="backup-password" type="password" autocomplete="off" minlength="12" maxlength="512"></div><div class="fd"><label for="backup-confirm">Ulangi frasa sandi (untuk unduhan)</label><input id="backup-confirm" type="password" autocomplete="off" minlength="12" maxlength="512"></div><button type="button" class="b pri" id="backup-export">Unduh data pelanggan</button><div class="fd"><label for="backup-file">File backup terenkripsi</label><input id="backup-file" type="file" accept=".json,application/json"></div><button type="button" class="b" id="backup-preview">Periksa file impor</button><button type="button" class="b pri" id="backup-import" disabled>Pulihkan pelanggan baru</button></div>
+<p class="mu">Isi: email, nama, rekor skor, status blokir, dan tanggal kedaluwarsa. Akun yang sudah terdaftar tidak ditimpa. Ini bukan backup database penuh: sesi, username, progres, Kartu Sulit, dan PIN tidak termasuk. Simpan file dan frasa sandi di tempat terpisah, di luar GitHub.</p><p id="backup-status" role="status" aria-live="polite" class="mu"></p></section>
 <section aria-labelledby="mb-t" style="display:grid;gap:12px">
 <div class="hd"><div><p class="k">台帳</p><h2 id="mb-t">Daftar anggota</h2></div><p class="mu" id="count" role="status" aria-live="polite">Memuat…</p></div>
 <div class="tools"><input id="q" type="search" placeholder="Cari nama atau email" aria-label="Cari anggota"><div class="seg" id="seg" aria-label="Filter akses"><button type="button" class="b on" data-f="all" aria-pressed="true">Semua</button><button type="button" class="b" data-f="ok" aria-pressed="false">Aktif</button><button type="button" class="b" data-f="soon" aria-pressed="false">Segera habis</button><button type="button" class="b" data-f="exp" aria-pressed="false">Kedaluwarsa</button><button type="button" class="b" data-f="ban" aria-pressed="false">Diblokir</button></div>
@@ -335,4 +340,5 @@ setInterval(() => { if (loaded && !busy && !loading && !cf.open && !dg.open) { b
 })();
 </script>
 <script src="/auth.js"></script>
+<script type="module" src="/admin-backup.mjs"></script>
 </body></html>

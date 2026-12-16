@@ -1,3 +1,4 @@
+import {customerRecord,importCustomer} from './customer-import.mjs';
 import {handleQuiz,handleProgress} from './learning-routes.mjs';
 import {activeRanking,adminPage} from './learning-integrity.mjs';
 const reply = (data, status = 200, headers) => {
@@ -195,6 +196,9 @@ export class Sesi {
       if(expired(await getUntil(this.env,email)))return reply({error:expiryMessage,expired:true},401);
       return internal(this.env,POLICY_ROOM,'policy-username',{member:email,username});
     }
+    if (action === '/member-import') {
+      return importCustomer({customer:payload.customer,email,admins:adminEmails(this.env),sql,reply,setExpiry:(member,until)=>policy(this.env,'set',{member,until})});
+    }
     if (action === '/member-add' || action === '/member-duration') {
       if (adminEmails(this.env).includes(email)) return reply({ error:'Akun admin dilindungi.' },403);
       const exists = await sql('SELECT email FROM users WHERE email=?', email).first();
@@ -383,6 +387,13 @@ export default {
       const settings=page.length?(await policy(env,'members',{members:page.map(u=>u.email)})).entries:[];
       const entries=new Map(settings.map(x=>[x.email,x]));
       return reply({accessVersion:1,nextCursor,users:page.map(u=>({...u,expiresAt:entries.get(u.email)?.until??null}))});
+    }
+    if (path === '/api/admin/import-customer') {
+      if(!post)return reply({error:'Metode tidak valid'},405);
+      if(req.headers.get('Origin')!==url.origin||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))return reply({error:'Permintaan impor tidak valid'},403);
+      const customer=customerRecord(body.customer,admins);
+      if(!customer)return reply({error:'Data anggota tidak valid atau akun dilindungi.'},400);
+      return internal(env,customer.email,'member-import',{customer});
     }
     if (post && path === '/api/admin/action') {
       const email = clean(body.email), action = body.action;
