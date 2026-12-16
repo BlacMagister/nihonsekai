@@ -13,7 +13,11 @@ Edit fitur/tampilan di GitHub, commit ke branch `main`; Cloudflare Workers Build
 
 | Path | Fungsi |
 | --- | --- |
-| `public/index.html` | Aplikasi belajar, navigasi, materi dan halaman profil |
+| `public/index.html` | Markup belajar, navigasi, profil dan Buku Belajar |
+| `public/css/`, `public/js/`, `public/data/` | Aset belajar, logika, materi kanji dan statistik terpisah |
+| `public/admin-backup.mjs`, `public/learning-archive.mjs`, `public/admin-recovery-key.mjs` | Arsip pelanggan dan belajar terenkripsi |
+| `src/study-activity.mjs`, `src/quiz-abuse.mjs` | Riwayat harian terverifikasi dan pembatasan kuis |
+| `src/customer-archive.mjs`, `src/quiz-points.mjs` | Arsip belajar dan poin kumulatif |
 | `public/profile.css` | Desain kartu anggota dan animasi profil |
 | `public/auth.js` | Sesi, profil, username dan logout |
 | `public/pro.js` | Latihan dan sinkronisasi progres |
@@ -40,6 +44,20 @@ node --test tests/*.test.mjs
 ```
 
 Workflow GitHub Actions menjalankan pengujian pada branch pengembangan dan pull request menuju `main`. Pastikan semua tes lulus sebelum merge; status CI bukan bukti bahwa deployment Cloudflare sudah selesai.
+
+## Buku Belajar dan arsip
+
+Buku Belajar menampilkan 30 hari terakhir dari kuis terverifikasi sejak fitur aktif, grafik tujuh hari, misi harian 30 jawaban benar dan tiga kuis (WIB), level per 250 poin, serta stempel yang dihitung dari kondisi akun saat ini. Tidak ada rekonstruksi riwayat lama atau hadiah poin tambahan. Batas mulai kuis 30 per menit dan pemeriksaan durasi minimum mengurangi otomasi sederhana, bukan jaminan anti-bot.
+
+Panel admin menyediakan daftar pelanggan yang bisa diimpor untuk email baru dan arsip belajar lebih lengkap (username, progres mentah termasuk kartu sulit, poin jika aktif). Arsip lengkap masih ekspor dan pemeriksaan saja; tidak memulihkan poin/progres/username secara otomatis. Sesi, PIN, kuitansi kuis dan statistik harian tidak disertakan. Simpan file terenkripsi dan kunci pemulihan terpisah, di luar Git. Hindari perubahan data selama ekspor karena halaman bukan snapshot transaksi lintas penyimpanan.
+
+Browser smoke test menggunakan Chromium dan API sintetis, tanpa mengakses produksi:
+```sh
+npm install --no-save --package-lock=false playwright@1.56.1
+npx playwright install chromium
+node tests/browser/smoke.mjs
+```
+Pemeriksaan ketersediaan publik terjadwal setiap enam jam hanya memeriksa login dan favicon, tanpa login atau data pelanggan. Ini bukan verifikasi D1 atau deployment.
 
 ## Pengaman deployment
 - `wrangler.jsonc`: mengikat D1 dan domain yang sudah ada; `keep_vars` mempertahankan variabel dashboard.
