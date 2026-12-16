@@ -1049,7 +1049,8 @@ header.ns-top .ns-word small{font:400 .68rem/1 'DotGothic16','Zen Kaku Gothic Ne
   <div class="quiz-result" id="quiz-result">
     <div class="result-emoji" id="result-emoji">🎉</div>
     <div class="result-pct" id="result-pct">—</div>
-    <div class="result-sub" id="result-sub">Selesai!</div>
+    <div class="result-sub" id="result-sub" role="status">Selesai!</div>
+    <div id="quiz-points-award" class="quiz-points-award" hidden></div>
     <button class="btn-gold" onclick="restartQuiz()">🔄 Coba Lagi</button>
   </div>
 
@@ -1089,10 +1090,10 @@ header.ns-top .ns-word small{font:400 .68rem/1 'DotGothic16','Zen Kaku Gothic Ne
 <div class="toast" id="toast"></div>
 
 <section class="view" id="view-rank" aria-labelledby="rank-title" data-state="idle" data-motion="on">
-  <div class="rank-heading"><div><p class="rank-kicker"><span lang="ja">招き猫</span> / Kucing keberuntungan</p><h2 id="rank-title">Peringkat kuis</h2><p>20 skor terbaik anggota NihonSekai.</p></div><span class="rank-edition" aria-hidden="true">NIHON<br>SEKAI</span></div>
+  <div class="rank-heading"><div><p class="rank-kicker"><span lang="ja">招き猫</span> / Kucing keberuntungan</p><h2 id="rank-title">Peringkat kuis</h2><p id="rank-description">Memuat peringkat anggota…</p></div><span class="rank-edition" aria-hidden="true">NIHON<br>SEKAI</span></div>
   <div class="rank-board">
     <div class="rank-hero">
-      <div class="rank-hero-copy"><span class="rank-tag">Papan prestasi</span><h3>Setiap jawaban<br>berarti.</h3><p>Terus berlatih, satu langkah setiap hari.</p><button id="rank-motion" type="button" aria-pressed="false">Jeda animasi</button></div>
+      <div class="rank-hero-copy"><span class="rank-tag">Papan prestasi</span><h3>Setiap jawaban<br>berarti.</h3><p id="rank-tip">Terus berlatih, satu langkah setiap hari.</p><button id="rank-motion" type="button" aria-pressed="false">Jeda animasi</button></div>
       <svg class="rank-cat" viewBox="0 0 160 142" aria-hidden="true" focusable="false" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <path d="M16 129H144" stroke="#a38b68" stroke-width="1.5" stroke-dasharray="3 4"/>
         <ellipse cx="80" cy="127" rx="49" ry="5" fill="#d5c3a1"/>
@@ -1107,7 +1108,7 @@ header.ns-top .ns-word small{font:400 .68rem/1 'DotGothic16','Zen Kaku Gothic Ne
         <path d="M52 112q6-5 13 0m30 0q6-5 13 0" stroke="#a38b68" stroke-width="1.8"/>
       </svg>
     </div>
-    <div class="rank-board-head"><div><h3>Daftar peringkat</h3><p id="rank-summary">Skor terbaik dari server.</p></div><button id="rank-refresh" type="button" aria-label="Muat ulang peringkat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-2 7M20 4v6h-6"/></svg><span>Muat ulang</span></button></div>
+    <div class="rank-board-head"><div><h3>Daftar peringkat</h3><p id="rank-summary">Hasil kuis terverifikasi.</p></div><button id="rank-refresh" type="button" aria-label="Muat ulang peringkat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-2 7M20 4v6h-6"/></svg><span>Muat ulang</span></button></div>
     <p id="rank-status" role="status" aria-live="polite">Peringkat dimuat saat dibuka.</p>
     <ol id="rank-list" aria-label="Peringkat berdasarkan skor" aria-busy="false"></ol>
   </div>
@@ -2309,19 +2310,25 @@ function handleAnswer(btn, choice) {
 }
 function showResult() {
   document.getElementById('quiz-active').style.display='none';
-  const result=document.getElementById('quiz-result'), sub=document.getElementById('result-sub');
+  const result=document.getElementById('quiz-result'), sub=document.getElementById('result-sub'), award=document.getElementById('quiz-points-award');
+  award.hidden=true;award.replaceChildren();
   const pct=Math.round(qzCorrect/qzDeck.length*100);document.getElementById('result-pct').textContent=pct+'%';
   sub.textContent='Benar '+qzCorrect+' dari '+qzDeck.length+' soal · menunggu verifikasi server.';
   document.getElementById('result-emoji').textContent=pct>=80?'🏆':pct>=50?'🌟':'💪';result.classList.add('show');
   const generation=qzGeneration, attempt=qzAttempt, answers=[...qzAnswers], retry=document.createElement('button');
-  retry.type='button';retry.className='opt-btn';retry.textContent='Coba simpan skor lagi';retry.hidden=true;sub.append(retry);
+  retry.type='button';retry.className='opt-btn';retry.textContent='Coba simpan poin lagi';retry.hidden=true;sub.append(retry);
   let saving=false;
   const finish=async()=>{
     if(saving||generation!==qzGeneration)return;saving=true;retry.hidden=true;
     try{const d=await quizAPI('finish',{attempt,answers});if(generation!==qzGeneration)return;
       if(!Number.isInteger(d.score)||d.score<0||d.score>answers.length)throw Error('Hasil tidak valid.');
-      qzCorrect=d.score;const p=Math.round(d.score/answers.length*100);document.getElementById('result-pct').textContent=p+'%';document.getElementById('result-emoji').textContent=p>=80?'🏆':p>=50?'🌟':'💪';sub.textContent='Benar '+d.score+' dari '+answers.length+' soal · skor terverifikasi.';window.nsRefreshRank?.();
-    }catch(e){if(generation===qzGeneration){sub.textContent='Hasil lokal: '+qzCorrect+' / '+answers.length+' · skor belum tersimpan. '+e.message+' ';sub.append(retry);retry.hidden=false;}}
+      const hasPoints=Object.hasOwn(d,'pointsTotal')||Object.hasOwn(d,'pointsEarned');
+      if(hasPoints&&(!Number.isSafeInteger(d.pointsTotal)||d.pointsTotal<0||!Number.isSafeInteger(d.pointsEarned)||d.pointsEarned<0||d.pointsEarned>d.score||(!d.legacy&&d.pointsEarned!==d.score)))throw Error('Hasil poin belum terkonfirmasi.');
+      qzCorrect=d.score;const p=Math.round(d.score/answers.length*100);document.getElementById('result-pct').textContent=p+'%';document.getElementById('result-emoji').textContent=p>=80?'🏆':p>=50?'🌟':'💪';sub.textContent='Benar '+d.score+' dari '+answers.length+' soal · hasil terverifikasi.';
+      if(hasPoints){const earned=document.createElement('strong'),balance=document.createElement('span');earned.textContent='+'+d.pointsEarned.toLocaleString('id-ID')+' poin';balance.textContent='Total '+d.pointsTotal.toLocaleString('id-ID')+' poin'+(d.legacy?' · hasil sebelum sistem poin':'');award.replaceChildren(earned,balance);award.hidden=false;}
+      else sub.textContent+=' Sistem poin belum aktif; rekor kuis tetap tercatat.';
+      window.nsRefreshRank?.();
+    }catch(e){if(generation===qzGeneration){sub.textContent='Hasil lokal: '+qzCorrect+' / '+answers.length+' · poin belum terkonfirmasi. '+e.message+' ';sub.append(retry);retry.hidden=false;}}
     finally{saving=false;}
   };
   retry.onclick=finish;finish();
