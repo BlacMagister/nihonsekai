@@ -9,6 +9,38 @@ Edit fitur/tampilan di GitHub, commit ke branch `main`; Cloudflare Workers Build
 
 **Wajib baca [AGENTS.md](AGENTS.md)** sebelum mengubah proyek. Email anggota yang sudah membeli akses, skor, status, kartu sulit, dan progres tersimpan di D1 produksi, bukan dalam repo. PIN disimpan hanya sebagai Cloudflare runtime Secret `ADMIN_KEY`. Jangan menaruh nilainya di GitHub.
 
+## Struktur repository
+
+| Path | Fungsi |
+| --- | --- |
+| `public/index.html` | Aplikasi belajar, navigasi, materi dan halaman profil |
+| `public/profile.css` | Desain kartu anggota dan animasi profil |
+| `public/auth.js` | Sesi, profil, username dan logout |
+| `public/pro.js` | Latihan dan sinkronisasi progres |
+| `public/verb-data.js` | Materi kata kerja |
+| `public/login.html`, `public/admin.html` | Halaman login dan panel admin |
+| `src/worker.js` | Worker, otorisasi dan rute API |
+| `src/learning-integrity.mjs`, `src/learning-routes.mjs` | Validasi kuis dan progres |
+| `src/quiz-data.mjs` | Data kuis server; tes memeriksa konsistensi dengan materi frontend |
+| `tests/`, `.github/workflows/learning-tests.yml` | Pengujian regresi dengan data sintetis |
+| `AGENTS.md`, `wrangler.jsonc`, `schema.sql`, `verify-production.mjs` | Aturan dan pengaman produksi; jangan diubah tanpa persetujuan |
+
+Gunakan `public/index.html` sebagai sumber utama tampilan. Versi lama dan rancangan sebelumnya tersedia di riwayat Git; hindari menyimpan salinan HTML lama dalam direktori aset publik.
+
+## Pengujian sebelum merge
+
+Gunakan Node.js 22. Jalankan pemeriksaan lokal berikut tanpa mengakses database produksi:
+
+```sh
+node verify-production.mjs
+node --check src/worker.js
+node --check public/auth.js
+node --check public/pro.js
+node --test tests/*.test.mjs
+```
+
+Workflow GitHub Actions menjalankan pengujian pada branch pengembangan dan pull request menuju `main`. Pastikan semua tes lulus sebelum merge; status CI bukan bukti bahwa deployment Cloudflare sudah selesai.
+
 ## Pengaman deployment
 - `wrangler.jsonc`: mengikat D1 dan domain yang sudah ada; `keep_vars` mempertahankan variabel dashboard.
 - `secrets.required`: Wrangler menolak deployment apabila secret `ADMIN_KEY` tidak tersedia. Ini tidak membuat atau mengganti PIN.

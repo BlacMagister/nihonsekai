@@ -855,6 +855,7 @@ header.ns-top .ns-word small{font:400 .68rem/1 'DotGothic16','Zen Kaku Gothic Ne
   header.ns-top::after,header.ns-top .ns-seal,header.ns-top .ns-word,.tabs.ns-dock,.tabs.ns-dock>*,.tabs.ns-dock .dock-icon,#ns-menu *,#ns-menu *::before,#ns-menu *::after,#ns-menu aside{animation:none!important;transition:none!important}
 }
 </style>
+<link rel="stylesheet" href="/profile.css">
 </head>
 <body>
 
@@ -1087,7 +1088,32 @@ header.ns-top .ns-word small{font:400 .68rem/1 'DotGothic16','Zen Kaku Gothic Ne
 <div class="toast" id="toast"></div>
 
 <section class="view" id="view-rank"><div class="view-heading"><h2>Peringkat kuis</h2><p>20 skor terbaik anggota NihonSekai.</p></div><ol id="rank-list" aria-live="polite"><li class="rank-message">Memuat peringkat saat dibuka…</li></ol></section>
-<section class="view" id="view-account"><div class="view-heading"><h2>Akun saya</h2><p>Informasi akses dan bantuan.</p></div><div class="account-card"><div class="account-profile"><div id="account-avatar" class="account-avatar" aria-hidden="true">?</div><div class="account-identity"><strong id="account-name">Memuat akun…</strong><span id="account-role">Akses NihonSekai</span><small id="account-username" class="account-handle" hidden></small></div></div><div class="account-detail"><div><span>Masa aktif</span><strong id="account-expiry">—</strong><small id="account-remaining"></small></div><div><span>Perangkat</span><strong>1 perangkat aktif</strong></div></div></div><div class="account-card username-card" id="username-card" hidden><h3>Username</h3><p>Nama unik yang tampil di profil dan peringkat.</p><form id="username-form"><label for="username-input">Username kamu</label><div class="username-field"><span aria-hidden="true">@</span><input id="username-input" name="username" type="text" placeholder="nama_kamu" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" autocapitalize="none" autocomplete="off" spellcheck="false" required><button type="submit" id="username-save" disabled>Simpan</button></div><small>3–24 karakter: huruf, angka, atau garis bawah (_).</small><p id="username-status" role="status" aria-live="polite"></p></form></div><div class="account-card account-actions"><h3>Bantuan</h3><a class="account-action" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20ingin%20mengusulkan%20fitur%3A%20" target="_blank" rel="noopener noreferrer"><span>✦</span><div><b>Request fitur</b><small>Kirim saran atau ide pengembangan</small></div><span aria-hidden="true">›</span></a><a class="account-action" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20membutuhkan%20bantuan%20akses%3A%20" target="_blank" rel="noopener noreferrer"><span>◉</span><div><b>Hubungi admin</b><small>Bantuan akses dan perpanjangan</small></div><span aria-hidden="true">›</span></a><button type="button" class="account-logout" data-logout>↪ Logout</button></div></section>
+<section class="view" id="view-account" aria-labelledby="profile-title" data-ready="false">
+  <div class="profile-heading"><div><div class="profile-eyebrow"><span lang="ja">会員証</span> / Kartu anggota</div><h2 id="profile-title">Akun saya</h2><p>Identitas belajar dan pengaturan aksesmu.</p></div><span class="profile-page-mark" aria-hidden="true">NIHON<br>SEKAI</span></div>
+  <div class="profile-layout">
+    <div class="profile-main">
+      <article class="profile-pass" aria-label="Kartu anggota NihonSekai">
+        <div class="profile-pass-top"><div><b>NIHONSEKAI</b><small>Kartu identitas belajar</small></div><span class="profile-live" id="account-access-state">Memeriksa akses</span></div>
+        <div class="profile-person">
+          <div id="account-avatar" aria-hidden="true">?</div>
+          <div class="profile-identity"><small>Nama pemilik</small><strong id="account-name">Memuat akun…</strong><span id="account-role">—</span><small id="account-username" hidden></small></div>
+          <div class="profile-hanko" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="58" height="58" rx="6"/><rect x="7" y="7" width="50" height="50" rx="3" stroke-width=".8"/><path d="M16 29L15 14 26 21Q32 18 38 21L49 14 48 29Q53 38 46 45Q32 53 18 45Q11 38 16 29Z"/><path d="M23 34h.2m17.6 0h.2M29 39l3 2 3-2m-3 2v3M12 37l8 2m-7 5 7-1m32-6-8 2m7 5-7-1"/><path d="M27 52h10" stroke-width="1"/></svg><small>会員 · Anggota</small></div>
+        </div>
+        <div class="profile-perforation" aria-hidden="true"></div>
+        <dl class="profile-access"><div><dt>Masa aktif</dt><dd id="account-expiry">—</dd><small id="account-remaining"></small></div><div><dt>Batas perangkat</dt><dd id="account-devices">—</dd><small>Sesi akun</small></div></dl>
+        <div class="profile-pass-bottom"><span>NIHONSEKAI · BELAJAR JEPANG</span><span>会員証 / Kartu anggota</span></div>
+      </article>
+      <p class="profile-load" id="account-load-status" role="status" aria-live="polite">Sedang memeriksa sesi akun…</p>
+    </div>
+    <div class="profile-settings">
+      <section class="profile-block" id="username-card" hidden><h3>Nama pengguna</h3><p>Username unik yang tampil di profil dan peringkat.</p><form id="username-form"><label for="username-input">Username kamu</label><div class="username-field"><span aria-hidden="true">@</span><input id="username-input" name="username" type="text" placeholder="nama_kamu" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="username-hint username-status" required><button type="submit" id="username-save" disabled>Simpan</button></div><small id="username-hint">3–24 karakter: huruf, angka, atau garis bawah (_).</small><p id="username-status" role="status" aria-live="polite"></p></form></section>
+      <section class="profile-block"><h3>Bantuan</h3><p>Butuh bantuan atau punya ide untuk NihonSekai?</p><div class="profile-help-list">
+        <a class="profile-help" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20ingin%20mengusulkan%20fitur%3A%20" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4Z"/><path d="M8 9h8m-4-4v8"/></svg><div><b>Request fitur</b><small>Kirim saran atau ide pengembangan</small></div><span aria-hidden="true">›</span></a>
+        <a class="profile-help" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20membutuhkan%20bantuan%20akses%3A%20" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 12h3v6H4a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2Zm16 0h-3v6h3a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2ZM20 18q0 3-5 3h-2"/></svg><div><b>Hubungi admin</b><small>Bantuan akses dan perpanjangan</small></div><span aria-hidden="true">›</span></a>
+      </div><button type="button" class="profile-signout" data-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m4-13 5 5-5 5m-6-5h11"/></svg>Keluar dari akun</button></section>
+    </div>
+  </div>
+</section>
 <section class="view" id="view-latihan"></section>
 <section class="view" id="view-kana" aria-labelledby="kana-title">
   <div class="kana-heading"><div><h2 id="kana-title">Hiragana &amp; Katakana</h2><p>Pelajari aksara Jepang dari huruf dasar hingga kombinasi bunyi.</p></div><span class="kana-emblem" lang="ja" aria-hidden="true">あア</span></div>
@@ -2465,7 +2491,7 @@ renderQuizQuestion();
   document.querySelector('[data-tab="kana"]').addEventListener('click',()=>{if(!document.getElementById('kana-basic').firstChild)render();});
 })();
 </script>
-<script src="./auth.js"></script>
+<script src="/auth.js"></script>
 <script src="./pro.js"></script>
 </body>
 </html>
