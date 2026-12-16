@@ -16,3 +16,9 @@ node_modules/
 *.dump
 backups/
 dumps/
+
+# Encrypted customer archives and separate recovery secrets (never commit)
+*.nsbackup.json
+*.nskey.json
+playwright-report/
+test-results/

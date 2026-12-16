@@ -1,3 +1,4 @@
+import {fetchLearningArchive,validateLearningArchive,LEARNING_FORMAT} from './learning-archive.mjs';
 import {sealArchive,openArchive,savedKey,rememberKey,getOrCreateKey,validateRecoveryKey} from './admin-recovery-key.mjs';
 // Encrypted customer roster. Only ciphertext is downloaded; the passphrase never leaves the browser.
 export const FORMAT='nihonsekai-customer-roster';
@@ -70,15 +71,15 @@ export async function importMissing(rows,fetcher=fetch,onProgress=()=>{}){
 }
 export function initCustomerBackup(){
  const $=id=>document.getElementById(id),root=$('customer-backup');if(!root)return;
- const status=$('backup-status'),exp=$('backup-export'),preview=$('backup-preview'),restore=$('backup-import'),file=$('backup-file'),keyFile=$('backup-key-file'),keyExport=$('backup-key-export');
+ const status=$('backup-status'),exp=$('backup-export'),preview=$('backup-preview'),restore=$('backup-import'),file=$('backup-file'),keyFile=$('backup-key-file'),keyExport=$('backup-key-export'),fullExport=$('backup-learning-export');
  let busy=false,pending=null;
  const message=(v,bad=false)=>{status.textContent=v;status.dataset.error=String(bad);};
  const invalidate=()=>{pending=null;restore.disabled=true;};
  file.addEventListener('change',invalidate);keyFile.addEventListener('change',invalidate);
  const run=async fn=>{
-  if(busy)return;busy=true;exp.disabled=preview.disabled=restore.disabled=keyExport.disabled=true;file.disabled=keyFile.disabled=true;root.setAttribute('aria-busy','true');
+  if(busy)return;busy=true;exp.disabled=preview.disabled=restore.disabled=keyExport.disabled=fullExport.disabled=true;file.disabled=keyFile.disabled=true;root.setAttribute('aria-busy','true');
   try{await fn();}catch(e){message(e instanceof Error?e.message:'Operasi gagal.',true);}
-  finally{busy=false;exp.disabled=preview.disabled=keyExport.disabled=false;restore.disabled=!pending?.length;file.disabled=keyFile.disabled=false;root.setAttribute('aria-busy','false');}
+  finally{busy=false;exp.disabled=preview.disabled=keyExport.disabled=fullExport.disabled=false;restore.disabled=!pending?.length;file.disabled=keyFile.disabled=false;root.setAttribute('aria-busy','false');}
  };
  const download=(text,name)=>{
   const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');
@@ -97,6 +98,12 @@ export function initCustomerBackup(){
   download(encrypted,'nihonsekai-pelanggan-'+new Date().toISOString().replace(/[:.]/g,'-')+'.nsbackup.json');
   message(snapshot.customers.length+' anggota disiapkan untuk diunduh. Unduh juga kunci pemulihan dan simpan di tempat terpisah.');
  }));
+ fullExport.addEventListener('click',()=>run(async()=>{
+  invalidate();message('Mengambil arsip belajar lengkap dan mengenkripsi…');
+  const snapshot=await fetchLearningArchive(),key=await getOrCreateKey(),encrypted=await sealArchive(snapshot,key);
+  download(encrypted,'nihonsekai-arsip-belajar-'+new Date().toISOString().replace(/[:.]/g,'-')+'.nsbackup.json');
+  message(snapshot.customers.length+' anggota dalam arsip belajar. '+(snapshot.pointsEnabled?'Poin kumulatif disertakan.':'Poin kumulatif belum aktif.')+' Simpan kunci secara terpisah.');
+ }));
  preview.addEventListener('click',()=>run(async()=>{
   invalidate();const selected=file.files?.[0];if(!selected||selected.size>MAX_BYTES)throw Error('Pilih file backup maksimal 20 MB.');
   message('Memeriksa file dan daftar terkini…');
@@ -114,7 +121,14 @@ export function initCustomerBackup(){
     key=await validateRecoveryKey(JSON.parse(await selectedKey.text()));
    }else key=await savedKey(archive.keyId);
    if(!key)throw Error('Kunci tidak ditemukan di browser ini. Pilih file kunci pemulihan yang sesuai.');
-   backup=validateRoster(await openArchive(archive,key));
+   const decoded=await openArchive(archive,key);
+   if(decoded?.format===LEARNING_FORMAT){
+    const full=validateLearningArchive(decoded);
+    if(selectedKey){await rememberKey(key);keyFile.value='';}
+    message('Arsip belajar valid: '+full.customers.length+' anggota; '+full.customers.filter(x=>x.username!==null).length+' username; '+full.customers.filter(x=>x.progress!==null).length+' progres tersimpan. '+(full.pointsEnabled?'Poin tersedia.':'Poin belum aktif.')+' Pemulihan lengkap belum tersedia; tidak ada akun yang ditimpa.');
+    return;
+   }
+   backup=validateRoster(decoded);
    if(selectedKey){await rememberKey(key);keyFile.value='';}
   }
   const live=await fetchRoster(),result=compareRoster(backup,live);
