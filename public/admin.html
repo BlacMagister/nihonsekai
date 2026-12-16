@@ -212,7 +212,7 @@ function render() {
   const q = $('q').value.trim().toLowerCase(), o = $('sort').value, cmp = (a, b) => String(a.name || a.email).localeCompare(String(b.name || b.email), 'id');
   const rows = users.filter(u => (filter === 'all' || filter === 'ban' && u.banned || filter === 'ok' && !u.banned && !gone(u) || filter === 'exp' && !u.banned && gone(u) || filter === 'soon' && soon(u)) && (!q || `${u.name || ''} ${u.email}`.toLowerCase().includes(q)));
   rows.sort((a, b) => o === 'score' ? sc(b) - sc(a) || cmp(a, b) : o === 'expiry' ? (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity) || cmp(a, b) : o === 'email' ? a.email.localeCompare(b.email) : cmp(a, b));
-  $('count').textContent = `${rows.length} dari ${users.length}${users.length === 1000 ? ' (batas API)' : ''} anggota`;
+  $('count').textContent = `${rows.length} dari ${users.length} anggota`;
   const pages = Math.max(1, Math.ceil(rows.length / PS)); page = Math.min(page, pages);
   $('paging').hidden = pages < 2; $('prev').disabled = page <= 1; $('next').disabled = page >= pages; $('pl').textContent = page + ' / ' + pages;
   if (rows.length) $('list').replaceChildren(...rows.slice((page - 1) * PS, page * PS).map(row));
@@ -226,7 +226,17 @@ function controls() {
 async function load(replay) {
   if (loading) return false; loading = true; controls(); $('list').setAttribute('aria-busy', 'true');
   try {
-    const r = await fetch('/api/admin/users', { cache: 'no-store' }), d = await r.json().catch(() => ({}));
+    let r,d,cursor=null;const collected=[],seen=new Set(),visited=new Set();
+    do {
+      const params=cursor===null?'':'?'+new URLSearchParams({cursor});
+      r=await fetch('/api/admin/users'+params,{cache:'no-store'});d=await r.json().catch(()=>({}));
+      if(!r.ok)break;
+      if(d.accessVersion!==1||!Array.isArray(d.users)||!(d.nextCursor===null||typeof d.nextCursor==='string'))throw Error('v');
+      for(const u of d.users){if(!seen.has(u.email)){seen.add(u.email);collected.push(u);}}
+      cursor=d.nextCursor;
+      if(cursor!==null){if(visited.has(cursor))throw Error('Cursor tidak bergerak');visited.add(cursor);}
+    }while(cursor!==null);
+
     if (r.status === 401 || r.status === 403) {
       loaded = false; users = []; $('list').replaceChildren(el('p', 'Sesi admin berakhir. Silakan login kembali.', { className: 'empty' })); $('count').textContent = 'Sesi berakhir'; $('upd').textContent = '';
       document.querySelectorAll('.odo').forEach(n => { n.textContent = '—'; delete n.dataset.len; n.setAttribute('aria-label', 'Tidak tersedia'); });
@@ -236,7 +246,7 @@ async function load(replay) {
     }
     if (!r.ok || !Array.isArray(d.users)) throw Error('x');
     if (d.accessVersion !== 1) throw Error('v');
-    users = d.users; loaded = true; board(); route(replay !== false); render();
+    users = collected; loaded = true; board(); route(replay !== false); render();
     $('upd').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':');
     return true;
   } catch (_) {

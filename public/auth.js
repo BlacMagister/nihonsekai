@@ -180,13 +180,7 @@
   document.addEventListener('click', e => {
     if (e.target.closest('[data-logout]')) logout();
   });
-  const finish = window.showResult;
-  if (typeof finish === 'function') {
-    window.showResult = async (...args) => {
-      finish(...args);
-      try { const r=await api('score', { score: qzCorrect }); if(r.ok){rankAt=0;if(document.getElementById('view-rank')?.classList.contains('active'))loadRank();} } catch (_) {}
-    };
-  }
+  window.nsRefreshRank = () => {rankAt=0;if(document.getElementById('view-rank')?.classList.contains('active'))loadRank();};
   document.querySelector('[data-tab="rank"]')?.addEventListener('click', loadRank);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();else{clearTimeout(retry);retry=null;}});
   window.addEventListener('focus',wake);

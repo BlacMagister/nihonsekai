@@ -9,7 +9,7 @@
   <meta name="description" content="Belajar Kanji JFT — 613 kosakata penting dengan flashcard interaktif." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Shippori+Mincho:wght@600;800&family=DotGothic16&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html {
@@ -720,81 +720,155 @@ footer{margin-top:40px;text-align:center;font-size:.8rem;line-height:1.9;color:v
 .kana-notes strong{color:var(--text);font-size:.88rem}
 .kana-notes ul{padding-left:17px;margin-top:5px;display:grid;gap:5px}
 @media(max-width:360px){.kana-sheet{padding:12px 6px}.kana-table{border-spacing:2px}.kana-table .kana-rowlabel{width:20px}.kana-cell{min-height:54px}.kana-cell strong{font-size:1.4rem}.kana-cell small{font-size:.62rem}.kana-switch button{font-size:.76rem}}
-/* Navigation — a compact index, with a consistent baseline and no tile chrome. */
-body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+/* ═══════════ NAVIGASI — cap hanko penanda halaman ═══════════
+   Satu ide: situs ini sebuah buku pelajaran. Menu = 目次 (daftar isi),
+   halaman yang sedang dibuka = bab yang dicap hanko 今 (sekarang). */
+:root{
+  --seal:#ff6b5e;--seal-text:#ff8f84;--seal-soft:rgba(255,107,94,.15);
+  --gold-soft:#ffd18a;--mint-soft:#a7f0d5;
+  --paper:#111c31;--paper-deep:#0b1630;--hole:#070e1f;
+  --rule:rgba(255,255,255,.14);
+  --e-out:cubic-bezier(.2,.8,.2,1);--e-back:cubic-bezier(.34,1.56,.64,1);
+  --stamp-delay:.95s;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .4 -.14'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)'/%3E%3C/svg%3E");
+  --grain-ink:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .1 0 0 0 0 .2 0 0 0 1.2 -.5'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23g)'/%3E%3C/svg%3E");
+  --ink-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='6' viewBox='0 0 240 6'%3E%3Cpath d='M0 3.1C22 1.6 40 4.5 64 3S110 1.4 132 3.2S196 4.4 240 3.1' fill='none' stroke='%23ffb547' stroke-opacity='.5' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html.ns-ready{--stamp-delay:0s}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 html.ns-menu-open,body.menu-open{overflow:hidden;overscroll-behavior:none}
-header.ns-top{padding:13px 2px 14px;margin:0 0 14px;border-bottom:1px solid #ffffff19;animation:none;min-height:57px}
-.ns-brand{flex-direction:row;align-items:baseline;gap:8px}
-.ns-brand b{font-size:1.02rem;letter-spacing:.01em}
-.ns-brand span{font-size:.84rem;letter-spacing:-.02em;color:var(--text)}
-.ns-header-actions{flex:0 1 auto;gap:7px}
-.ns-header-actions .ns-admin-shortcut{min-height:44px;padding:0 2px;background:none;border:0;border-radius:0;color:#c0d9cd;font-size:.72rem;font-weight:600;text-decoration:underline;text-underline-offset:4px}
-.ns-current{width:min(100%,520px);margin:0 0 12px;display:flex;align-items:baseline;gap:8px;min-height:24px;color:var(--text-muted);font-size:.78rem}
-.ns-current b{color:var(--text);font-size:1rem;font-weight:800}
-.ns-current .ns-current-line{height:1px;flex:1;background:#ffffff19}
-.ns-current[hidden]{display:none!important}
-.tabs.ns-dock{position:fixed;z-index:80;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,600px);max-width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;padding:0 6px env(safe-area-inset-bottom,0px);border:0;border-top:1px solid #ffffff24;border-radius:0;background:#111c31;box-shadow:none;animation:none;overflow:visible}
-.tabs.ns-dock .tab-btn,.tabs.ns-dock #ns-open{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;min-width:0;width:100%;padding:6px 0 5px;border:0;border-radius:0;background:transparent;color:#b5c0d4;font-size:.68rem;font-weight:600;cursor:pointer;white-space:nowrap;text-align:center;line-height:1.15;box-shadow:none}
-.tabs.ns-dock .tab-btn[hidden]{display:none!important}
-.tabs.ns-dock .tab-btn.active,.tabs.ns-dock #ns-open.current{color:#ffd18a;background:transparent;font-weight:800}
-.tabs.ns-dock .tab-btn.active:before,.tabs.ns-dock #ns-open.current:before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:2px;background:#ffbd61}
-.dock-icon{display:grid;place-items:center;width:26px;height:25px;font:700 1.25rem/1 'Zen Kaku Gothic New','Noto Sans JP',sans-serif}
-.dock-icon.kana{font-size:1.24rem}
-.dock-icon.quiz-mark{font-family:Georgia,serif;font-size:1.48rem;font-weight:400}
-.dock-icon.menu-mark{position:relative;width:22px;height:25px}
-.dock-icon.menu-mark::before{content:"";width:19px;height:12px;border-top:1.5px solid currentColor;border-bottom:1.5px solid currentColor}
-.dock-icon.menu-mark::after{content:"";position:absolute;top:12px;left:1.5px;width:13px;border-top:1.5px solid currentColor}
 
-/* Full-height, scrollable index. The sticky title stays separate from the rows. */
-#ns-menu{--index-ink:#111c31;--index-text:#f0f2f5;--index-muted:#a8b4c7;--index-rule:#ffffff20;--index-accent:#ffd18a;background:#030812b8;backdrop-filter:none;transition:opacity .2s,visibility .2s}
-#ns-menu aside{position:absolute;inset:0 0 0 auto;width:min(100%,430px);height:100%;max-height:none;display:block;padding:0 22px max(18px,env(safe-area-inset-bottom,0px));border:0;border-left:1px solid var(--index-rule);border-radius:0;background:var(--index-ink);box-shadow:none;overflow:auto;overscroll-behavior:contain;transform:translateX(100%);transition:transform .24s cubic-bezier(.2,.75,.25,1);scrollbar-width:thin;scroll-padding-top:96px}
+@keyframes nsStamp{
+  0%{opacity:0;transform:scale(1.9) rotate(calc(var(--r,0deg) - 16deg))}
+  52%{opacity:1;transform:scale(.88) rotate(calc(var(--r,0deg) + 3deg))}
+  76%{transform:scale(1.05) rotate(calc(var(--r,0deg) - 1deg))}
+  100%{opacity:1;transform:scale(1) rotate(var(--r,0deg))}
+}
+@keyframes nsRing{from{opacity:.65;transform:scale(1)}to{opacity:0;transform:scale(2.1)}}
+@keyframes nsDraw{from{transform:scaleX(0)}}
+@keyframes nsSlide{from{opacity:0;transform:translateX(-9px)}}
+@keyframes nsRowIn{from{opacity:0;transform:translateX(14px)}}
+@keyframes nsPop{from{opacity:0;transform:translateY(9px) scale(.88)}}
+@keyframes nsDockUp{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* ── Kepala halaman: cap logo + garis tinta ── */
+header.ns-top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;width:min(100%,520px);min-height:64px;margin:0 0 12px;padding:10px 2px 12px;border:0;text-align:left;animation:none}
+header.ns-top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--ink-line) repeat-x left center/240px 6px;-webkit-mask-image:linear-gradient(90deg,#000 55%,transparent);mask-image:linear-gradient(90deg,#000 55%,transparent);transform-origin:left center;pointer-events:none;animation:nsDraw 1s var(--e-out) .32s backwards}
+header.ns-top .ns-brand{display:flex;flex-direction:row;align-items:center;gap:11px;min-width:0;min-height:44px;color:var(--text);text-decoration:none}
+header.ns-top .ns-brand:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:3px}
+header.ns-top .ns-seal{display:block;flex:none;width:38px;height:38px;--r:-4deg;transform:rotate(var(--r));animation:nsStamp .6s var(--e-out) .1s backwards}
+header.ns-top .ns-word{display:grid;gap:4px;min-width:0;animation:nsSlide .55s var(--e-out) .3s backwards}
+header.ns-top .ns-word b{font:800 1.3rem/1 'Shippori Mincho','Zen Kaku Gothic New',serif;letter-spacing:.005em;color:var(--text)}
+header.ns-top .ns-word small{font:400 .68rem/1 'DotGothic16','Zen Kaku Gothic New',sans-serif;letter-spacing:.09em;color:var(--gold-soft)}
+.ns-header-actions{display:flex;align-items:center;gap:8px;flex:0 1 auto}
+.ns-header-actions .ns-admin-shortcut{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;border:0;border-radius:0;background:none;color:var(--mint-soft);font:600 .76rem/1 'Plus Jakarta Sans',sans-serif;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;white-space:nowrap}
+
+/* ── Running head: nomor bab + judul ── */
+.ns-current{display:flex;align-items:center;gap:10px;width:min(100%,520px);min-height:30px;margin:0 0 14px}
+.ns-current .ns-current-no{font:400 .82rem/1 'DotGothic16',monospace;letter-spacing:.06em;color:var(--seal-text)}
+.ns-current b{font:800 1.15rem/1.1 'Shippori Mincho','Zen Kaku Gothic New',serif;letter-spacing:0;color:var(--text)}
+.ns-current .ns-current-line{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.24),rgba(255,255,255,.03));transform-origin:left center}
+.ns-current[hidden]{display:none!important}
+
+/* ── Dock bawah ── */
+.tabs.ns-dock{position:fixed;z-index:80;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,600px);max-width:100%;align-self:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;padding:0 6px env(safe-area-inset-bottom,0px);border:0;border-radius:0;background-color:var(--paper-deep);background-image:var(--grain);background-size:120px 120px;box-shadow:none;overflow:visible;animation:nsDockUp .6s var(--e-out) .5s backwards}
+.tabs.ns-dock::before{content:"";position:absolute;left:0;right:0;top:-3px;height:6px;background:var(--ink-line) repeat-x left center/240px 6px;pointer-events:none}
+.tabs.ns-dock .tab-btn,.tabs.ns-dock #ns-open{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;min-height:64px;margin:0;padding:8px 0 7px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#aab6cc;font:600 .68rem/1.15 'Plus Jakarta Sans',sans-serif;letter-spacing:.01em;white-space:nowrap;text-align:center;cursor:pointer;animation:nsPop .5s var(--e-back) backwards}
+.tabs.ns-dock>:nth-child(1){animation-delay:.78s;--r:-4deg}
+.tabs.ns-dock>:nth-child(2){animation-delay:.84s;--r:3deg}
+.tabs.ns-dock>:nth-child(3){animation-delay:.9s;--r:-2deg}
+.tabs.ns-dock>:nth-child(4){animation-delay:.96s;--r:4deg}
+.tabs.ns-dock .tab-btn[hidden]{display:none!important}
+.tabs.ns-dock .tab-btn:hover:not(.active),.tabs.ns-dock #ns-open:hover:not(.current){background:transparent;color:#fff}
+.tabs.ns-dock .tab-btn:focus-visible,.tabs.ns-dock #ns-open:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+.dock-icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border:1.6px solid transparent;border-radius:3px 4px 3px 5px/4px 3px 5px 3px;font:800 1.18rem/1 'Shippori Mincho','Zen Kaku Gothic New','Noto Sans JP',serif;transition:transform .14s var(--e-out)}
+.dock-icon svg{display:block}
+.tabs.ns-dock .tab-btn:not(.active):hover .dock-icon,.tabs.ns-dock #ns-open:not(.current):hover .dock-icon{border-color:rgba(255,255,255,.26)}
+.tabs.ns-dock .tab-btn:active .dock-icon,.tabs.ns-dock #ns-open:active .dock-icon{transform:scale(.88) rotate(var(--r,0deg))}
+.tabs.ns-dock .tab-btn.active,.tabs.ns-dock #ns-open.current{background:transparent;box-shadow:none;color:var(--gold-soft);font-weight:800}
+.tabs.ns-dock .tab-btn.active .dock-icon,.tabs.ns-dock #ns-open.current .dock-icon{color:var(--seal-text);border-color:var(--seal);background-color:var(--seal-soft);background-image:var(--grain-ink);background-size:90px 90px;transform:rotate(var(--r,0deg));animation:nsStamp .5s var(--e-out) var(--stamp-delay) backwards}
+
+/* ── Daftar isi (目次) ── */
+#ns-menu{position:fixed;inset:0;z-index:1000;background:rgba(3,8,18,.74);opacity:0;visibility:hidden;backdrop-filter:none;transition:opacity .22s,visibility .22s}
+#ns-menu.open{opacity:1;visibility:visible}
+#ns-menu aside,#ns-menu .menu-heading{background-color:var(--paper);background-image:radial-gradient(circle at 12px 15px,var(--hole) 3.3px,transparent 3.9px),var(--grain);background-size:24px 30px,120px 120px;background-repeat:repeat-y,repeat;background-position:0 0,0 0}
+#ns-menu aside{--pad-l:40px;--pad-r:max(20px,env(safe-area-inset-right,0px));position:absolute;top:0;right:0;bottom:0;left:auto;width:min(100%,420px);height:100%;max-height:none;display:block;margin:0;padding:0 var(--pad-r) max(24px,env(safe-area-inset-bottom,0px)) var(--pad-l);border:0;border-left:1px solid var(--rule);border-radius:0;box-shadow:-30px 0 60px rgba(0,0,0,.35);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent;scroll-padding-top:120px;counter-reset:ns-entry;transform:translateX(100%);transition:transform .32s var(--e-out)}
 #ns-menu.open aside{transform:none}
-#ns-menu .menu-heading{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:79px;margin:0 -22px;padding:15px 22px 13px;background:var(--index-ink);border-bottom:1px solid var(--index-rule)}
+#ns-menu .menu-heading{position:sticky;top:0;z-index:3;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));padding:max(18px,env(safe-area-inset-top,0px)) var(--pad-r) 14px var(--pad-l)}
+#ns-menu .menu-heading::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:6px;background:var(--ink-line) repeat-x left center/240px 6px;pointer-events:none}
 #ns-menu .menu-heading>div{min-width:0}
-#ns-menu .menu-heading strong{font-size:1.65rem;font-weight:650;letter-spacing:-.045em;line-height:1.12;color:var(--index-text)}
-#ns-menu .menu-heading small{margin-top:5px;font-size:.73rem;color:var(--index-muted);line-height:1.3;max-width:65vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ns-menu #ns-close{display:flex;align-items:center;justify-content:center;gap:7px;width:auto;min-height:44px;padding:0 0 0 12px;border:0;border-radius:0;background:none;color:var(--index-text);font-size:.77rem;font-weight:650;flex:none}
-#ns-menu #ns-close::after{content:"×";font-size:1.48rem;font-weight:400;line-height:1}
-#ns-menu .menu-group{display:grid;grid-template-columns:100px minmax(0,1fr);grid-auto-rows:auto;gap:0 13px;margin:0;padding:12px 0 11px;border-bottom:1px solid var(--index-rule);align-items:start}
-#ns-menu .menu-group:last-child{border-bottom:0}
-#ns-menu .menu-label{grid-column:1;grid-row:1 / span 6;display:block;margin:0;padding:13px 4px 0 0;color:var(--index-muted);font-size:.67rem;font-weight:650;text-transform:none;letter-spacing:.015em;line-height:1.45;overflow-wrap:normal}
-#ns-menu .menu-group button[data-go],#ns-menu .menu-group a.ns-wa,#ns-menu .menu-group button[data-logout],#ns-menu .menu-group a.menu-admin{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;width:100%;min-width:0;min-height:44px;margin:0;padding:9px 4px 9px 10px;border:0;border-left:2px solid transparent;border-radius:0;background:none;color:var(--index-text);text-align:left;text-decoration:none;font-size:.91rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
-#ns-menu .menu-group button[data-go]:hover,#ns-menu .menu-group a.ns-wa:hover,#ns-menu .menu-group a.menu-admin:hover,#ns-menu .menu-group button[data-logout]:hover{background:#ffffff07}
-#ns-menu .menu-group button.current{color:var(--index-accent);border-left-color:var(--index-accent);font-weight:750}
-#ns-menu .menu-group button.current::after{content:"";width:6px;height:6px;flex:none;background:var(--index-accent);border-radius:50%;margin:0 3px}
-#ns-menu .menu-group a.ns-wa::after{content:"↗";font-size:1rem;color:var(--index-muted);flex:none}
-#ns-menu .menu-group button[data-logout]{color:#e7a5a0;font-size:.85rem}
-#ns-menu .menu-group .menu-admin{color:#c0d9cd}
-#ns-menu .menu-group .menu-admin b{font-weight:650}
-#ns-menu .menu-group .menu-admin span:first-child{display:none}
-#ns-menu .menu-group .menu-admin span:last-child{margin:0;font-size:1.2rem;line-height:1;color:var(--index-muted)}
-#ns-menu .menu-group[data-admin-link]{padding:7px 0;border-bottom:1px solid var(--index-rule)}
-@media(max-width:600px){
- #ns-menu aside{inset:0;width:100%;height:100%;border:0;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
- #ns-menu .menu-heading{margin-left:calc(-1 * max(18px,env(safe-area-inset-left)));margin-right:calc(-1 * max(18px,env(safe-area-inset-right)));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));padding-top:max(15px,env(safe-area-inset-top))}
- #ns-menu .menu-group{grid-template-columns:minmax(76px,26%) minmax(0,1fr);gap:0 8px}
-}
+#ns-menu .menu-kicker{display:block;margin-bottom:7px;font:800 .82rem/1 'Shippori Mincho','Zen Kaku Gothic New',serif;letter-spacing:.22em;color:var(--seal-text)}
+#ns-menu .menu-heading strong{display:block;font:800 clamp(1.6rem,7vw,2rem)/1.05 'Shippori Mincho','Zen Kaku Gothic New',serif;letter-spacing:-.01em;color:var(--text)}
+#ns-menu .menu-heading small{display:block;max-width:min(58vw,240px);margin-top:7px;font:500 .74rem/1.3 'Plus Jakarta Sans',sans-serif;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menu-account-name::before{content:"Akun · ";opacity:.7}
+#ns-menu #ns-close{display:inline-flex;align-items:center;gap:8px;flex:none;width:auto;min-height:44px;margin:0;padding:0 12px 0 14px;border:1px solid var(--rule);border-radius:3px;background:none;color:var(--text);font:700 .78rem/1 'Plus Jakarta Sans',sans-serif;letter-spacing:.02em;cursor:pointer}
+#ns-menu #ns-close::after{content:"×";margin-top:-2px;font:400 1.35rem/1 'Plus Jakarta Sans',sans-serif}
+#ns-menu #ns-close:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.3)}
+#ns-menu :focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+
+#ns-menu .menu-group{display:block;margin:0;padding:20px 0 6px;border:0}
+#ns-menu .menu-label{position:relative;display:flex;align-items:baseline;gap:8px;margin:0 0 4px;padding:0 0 9px;font:700 .7rem/1 'Plus Jakarta Sans',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--text-muted)}
+#ns-menu .menu-label::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--rule);transform-origin:left center}
+#ns-menu .menu-label .kj,#ns-menu .menu-group[data-admin-link] .menu-label::before{font:800 .95rem/1 'Shippori Mincho','Zen Kaku Gothic New',serif;letter-spacing:0;text-transform:none;color:var(--seal-text)}
+#ns-menu .menu-group[data-admin-link] .menu-label::before{content:"管理"}
+
+/* baris bab: nama ··········· nomor [cap] */
+#ns-menu .menu-group button[data-go]{counter-increment:ns-entry;position:relative;display:grid;grid-template-columns:auto minmax(12px,1fr) auto;align-items:center;column-gap:8px;width:100%;min-height:50px;margin:0;padding:6px 44px 6px 0;border:0;border-radius:0;background:none;color:var(--text);font:700 1.04rem/1.25 'Shippori Mincho','Zen Kaku Gothic New',serif;text-align:left;cursor:pointer}
+#ns-menu .menu-group button[data-go]>span{grid-column:1;grid-row:1;transition:transform .18s var(--e-out)}
+#ns-menu .menu-group button[data-go]::before{content:"";grid-column:2;grid-row:1;align-self:center;height:0;margin-top:10px;border-bottom:1.5px dotted rgba(255,255,255,.28)}
+#ns-menu .menu-group button[data-go]::after{content:counter(ns-entry,decimal-leading-zero);grid-column:3;grid-row:1;font:400 .82rem/1 'DotGothic16',monospace;letter-spacing:.04em;color:var(--text-muted)}
+#ns-menu .menu-group button[data-go]:hover{background:rgba(255,255,255,.04)}
+#ns-menu .menu-group button[data-go]:hover>span{transform:translateX(3px)}
+#ns-menu .menu-group button[data-go]:active{background:rgba(255,255,255,.08)}
+#ns-menu .menu-group button.current{color:var(--gold-soft)}
+#ns-menu .menu-group button.current::after{color:var(--seal-text)}
+#ns-menu .menu-group button.current>span::before,#ns-menu .menu-group button.current>span::after{content:"";position:absolute;right:2px;top:50%;width:32px;height:32px;margin-top:-16px;pointer-events:none}
+#ns-menu .menu-group button.current>span::before{border:1.5px solid var(--seal);border-radius:50%;opacity:0}
+#ns-menu .menu-group button.current>span::after{content:"今";display:grid;place-items:center;--r:-5deg;transform:rotate(var(--r));border:1.6px solid var(--seal);border-radius:3px 4px 3px 5px/4px 3px 5px 3px;background-color:var(--seal-soft);background-image:var(--grain-ink);background-size:90px 90px;color:var(--seal-text);font:800 1.12rem/1 'Shippori Mincho','Zen Kaku Gothic New',serif}
+.menu-tally{margin-left:8px;padding:2px 6px 1px;border:1px solid var(--seal);border-radius:2px;color:var(--seal-text);font:400 .72rem/1 'DotGothic16',monospace;vertical-align:2px;display:inline-block}
+
+#ns-menu .menu-group a.ns-wa,#ns-menu .menu-group a.menu-admin,#ns-menu .menu-group button[data-logout]{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;margin:0;padding:6px 6px 6px 0;border:0;border-radius:0;background:none;color:var(--text);font:600 .92rem/1.3 'Plus Jakarta Sans',sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+#ns-menu .menu-group a.ns-wa:hover,#ns-menu .menu-group a.menu-admin:hover,#ns-menu .menu-group button[data-logout]:hover{background:rgba(255,255,255,.05)}
+#ns-menu .menu-group a.ns-wa::after{content:"↗";color:var(--text-muted);font-size:1rem;flex:none}
+#ns-menu .menu-group a.menu-admin{color:var(--mint-soft)}
+#ns-menu .menu-group a.menu-admin span:first-child{display:none}
+#ns-menu .menu-group a.menu-admin span:last-child{color:var(--text-muted);font-size:1.2rem;line-height:1}
+#ns-menu .menu-group a.menu-admin b{font-weight:700}
+#ns-menu .menu-group button[data-logout]{color:#ffb1a8}
+#ns-menu .menu-group button[data-logout]::after{content:"→";flex:none;opacity:.7}
+#ns-menu .menu-group button[data-logout]:disabled{opacity:.5;cursor:default}
+.menu-legend{margin:20px 0 0;padding-top:14px;border-top:1px dotted var(--rule);font:500 .74rem/1.7 'Plus Jakarta Sans',sans-serif;color:var(--text-muted)}
+.menu-legend span[lang]{display:inline-grid;place-items:center;width:20px;height:20px;margin:0 3px;border:1.3px solid var(--seal);border-radius:2px;color:var(--seal-text);font:800 .8rem/1 'Shippori Mincho',serif;transform:rotate(-5deg);vertical-align:-5px}
+
+/* gerak saat Daftar isi dibuka: baris masuk berurutan, cap jatuh paling akhir */
+#ns-menu.open .menu-group>*{animation:nsRowIn .42s var(--e-out) calc(.14s + var(--i,0) * .03s) backwards}
+#ns-menu.open .menu-label::after{animation:nsDraw .6s var(--e-out) .22s backwards}
+#ns-menu.open .menu-group button.current>span::after{animation:nsStamp .5s var(--e-out) .62s backwards}
+#ns-menu.open .menu-group button.current>span::before{animation:nsRing .6s ease-out .84s backwards}
+
 @media(max-width:350px){
- .ns-brand{gap:5px}.ns-brand b{font-size:.9rem}.ns-brand span{font-size:.76rem}
- #ns-menu .menu-group{grid-template-columns:72px minmax(0,1fr);gap:0 5px}
- #ns-menu .menu-group button[data-go],#ns-menu .menu-group a.ns-wa{font-size:.85rem}
- .tabs.ns-dock .tab-btn,.tabs.ns-dock #ns-open{font-size:.64rem}
+  header.ns-top .ns-word b{font-size:1.15rem}
+  #ns-menu .menu-group button[data-go]{font-size:.98rem;padding-right:40px}
+  .tabs.ns-dock .tab-btn,.tabs.ns-dock #ns-open{font-size:.64rem}
 }
-@media(prefers-reduced-motion:reduce){.tabs.ns-dock,#ns-menu,#ns-menu aside{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){
+  header.ns-top::after,header.ns-top .ns-seal,header.ns-top .ns-word,.tabs.ns-dock,.tabs.ns-dock>*,.tabs.ns-dock .dock-icon,#ns-menu *,#ns-menu *::before,#ns-menu *::after,#ns-menu aside{animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
 
-<header class="ns-top"><a class="ns-brand" href="./"><b lang="ja">日本世界</b><span>NihonSekai</span></a>
+<header class="ns-top"><a class="ns-brand" href="./" aria-label="NihonSekai, Dunia Jepang. Ke beranda"><svg class="ns-seal" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><defs><filter id="nsInk" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="11" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.2" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></defs><g filter="url(#nsInk)"><rect x="2.5" y="2.5" width="35" height="35" rx="2.5" fill="#ff6b5e"/><g fill="#0e1a36" font-family="'Shippori Mincho','Zen Kaku Gothic New',serif" font-weight="800" font-size="14.5" text-anchor="middle"><text x="11.3" y="16.4">日</text><text x="28.7" y="16.4">本</text><text x="11.3" y="33.9">世</text><text x="28.7" y="33.9">界</text></g></g></svg><span class="ns-word"><b>NihonSekai</b><small>Dunia Jepang</small></span></a>
 <div class="ns-header-actions"></div></header>
-<div class="ns-current" id="ns-current" aria-live="polite"><b id="ns-current-name">Flashcard</b><span class="ns-current-line" aria-hidden="true"></span></div>
+<div class="ns-current" id="ns-current" aria-live="polite"><span class="ns-current-no" id="ns-current-no" aria-hidden="true">01</span><b id="ns-current-name">Flashcard</b><span class="ns-current-line" aria-hidden="true"></span></div>
 <div id="ns-menu" inert aria-hidden="true"><aside aria-labelledby="ns-menu-title" role="dialog" aria-modal="true">
-<div class="menu-heading"><div><strong id="ns-menu-title">Daftar isi</strong><small id="menu-account-name">Akun belajar</small></div><button id="ns-close" type="button" aria-label="Tutup menu">Tutup</button></div>
-<div class="menu-group"><span class="menu-label">Belajar</span><button type="button" data-go="flashcard"><span>Flashcard</span></button><button type="button" data-go="verbs"><span>Kata kerja</span></button><button type="button" data-go="list"><span>Kosakata</span></button><button type="button" data-go="kana"><span>Hiragana &amp; Katakana</span></button><button type="button" data-go="review"><span>Kartu sulit</span></button></div>
-<div class="menu-group"><span class="menu-label">Latihan &amp; hasil</span><button type="button" data-go="quiz"><span>Kuis</span></button><button type="button" data-go="latihan"><span>Latihan ujian</span></button><button type="button" data-go="rank"><span>Peringkat</span></button></div>
-<div class="menu-group"><span class="menu-label">Akun &amp; bantuan</span><button type="button" data-go="account"><span>Profil</span></button><a class="ns-wa" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20mau%20kasih%20saran%20%2F%20lapor%20bug%3A%20" target="_blank" rel="noopener noreferrer"><span>Request fitur / bantuan</span></a><button type="button" data-logout><span>Keluar</span></button></div>
+<div class="menu-heading"><div><span class="menu-kicker" lang="ja" aria-hidden="true">目次</span><strong id="ns-menu-title">Daftar isi</strong><small id="menu-account-name">Akun belajar</small></div><button id="ns-close" type="button" aria-label="Tutup menu"><span>Tutup</span></button></div>
+<div class="menu-group"><span class="menu-label"><span class="kj" lang="ja" aria-hidden="true">学</span>Belajar</span><button type="button" data-go="flashcard" style="--i:1"><span>Flashcard</span></button><button type="button" data-go="verbs" style="--i:2"><span>Kata kerja</span></button><button type="button" data-go="list" style="--i:3"><span>Kosakata</span></button><button type="button" data-go="kana" style="--i:4"><span>Hiragana &amp; Katakana</span></button><button type="button" data-go="review" style="--i:5"><span>Kartu sulit<small class="menu-tally" id="menu-hard-count" hidden>0</small></span></button></div>
+<div class="menu-group"><span class="menu-label"><span class="kj" lang="ja" aria-hidden="true">練</span>Latihan &amp; hasil</span><button type="button" data-go="quiz" style="--i:6"><span>Kuis</span></button><button type="button" data-go="latihan" style="--i:7"><span>Latihan ujian</span></button><button type="button" data-go="rank" style="--i:8"><span>Peringkat</span></button></div>
+<div class="menu-group"><span class="menu-label"><span class="kj" lang="ja" aria-hidden="true">私</span>Akun &amp; bantuan</span><button type="button" data-go="account" style="--i:9"><span>Profil</span></button><a class="ns-wa" href="https://wa.me/6285719955269?text=Halo%20admin%20NihonSekai%2C%20saya%20mau%20kasih%20saran%20%2F%20lapor%20bug%3A%20" target="_blank" rel="noopener noreferrer" style="--i:10"><span>Request fitur / bantuan</span></a><button type="button" data-logout style="--i:11"><span>Keluar</span></button></div>
+<p class="menu-legend">Cap <span lang="ja" aria-hidden="true">今</span> (sekarang) menandai bab yang sedang kamu buka.</p>
 </aside></div>
-<nav class="tabs ns-dock" aria-label="Navigasi utama"><button type="button" class="tab-btn active" data-tab="flashcard" aria-pressed="true"><span class="dock-icon" lang="ja" aria-hidden="true">漢</span><span>Flashcard</span></button><button type="button" class="tab-btn" data-tab="kana" aria-pressed="false"><span class="dock-icon kana" lang="ja" aria-hidden="true">あ</span><span>Kana</span></button><button type="button" class="tab-btn" data-tab="quiz" aria-pressed="false"><span class="dock-icon quiz-mark" aria-hidden="true">?</span><span>Kuis</span></button><button type="button" id="ns-open" class="dock-more" aria-expanded="false" aria-controls="ns-menu"><span class="dock-icon menu-mark" aria-hidden="true"></span><span>Menu</span></button><button hidden type="button" class="tab-btn" data-tab="verbs" aria-pressed="false"><span>Kata kerja</span></button><button hidden type="button" class="tab-btn" data-tab="list" aria-pressed="false"><span>Kosakata</span></button><button hidden type="button" class="tab-btn" data-tab="review" aria-pressed="false"><span>Kartu sulit</span></button><button hidden type="button" class="tab-btn" data-tab="latihan" aria-pressed="false"><span>Latihan</span></button><button hidden type="button" class="tab-btn" data-tab="rank" aria-pressed="false"><span>Peringkat</span></button><button hidden type="button" class="tab-btn" data-tab="account" aria-pressed="false"><span>Akun</span></button></nav>
+<nav class="tabs ns-dock" aria-label="Navigasi utama"><button type="button" class="tab-btn active" data-tab="flashcard" aria-pressed="true"><span class="dock-icon" lang="ja" aria-hidden="true">漢</span><span>Flashcard</span></button><button type="button" class="tab-btn" data-tab="kana" aria-pressed="false"><span class="dock-icon kana" lang="ja" aria-hidden="true">あ</span><span>Kana</span></button><button type="button" class="tab-btn" data-tab="quiz" aria-pressed="false"><span class="dock-icon quiz-mark" aria-hidden="true">?</span><span>Kuis</span></button><button type="button" id="ns-open" class="dock-more" aria-expanded="false" aria-controls="ns-menu"><span class="dock-icon menu-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" focusable="false"><path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M4 6.5h.01M4 12h.01M4 17.5h.01" stroke-width="2.8"/></svg></span><span>Menu</span></button><button hidden type="button" class="tab-btn" data-tab="verbs" aria-pressed="false"><span>Kata kerja</span></button><button hidden type="button" class="tab-btn" data-tab="list" aria-pressed="false"><span>Kosakata</span></button><button hidden type="button" class="tab-btn" data-tab="review" aria-pressed="false"><span>Kartu sulit</span></button><button hidden type="button" class="tab-btn" data-tab="latihan" aria-pressed="false"><span>Latihan</span></button><button hidden type="button" class="tab-btn" data-tab="rank" aria-pressed="false"><span>Peringkat</span></button><button hidden type="button" class="tab-btn" data-tab="account" aria-pressed="false"><span>Akun</span></button></nav>
 
 <!-- ═══ FLASHCARD VIEW ═══ -->
 <section class="view active" id="view-flashcard">
@@ -1662,23 +1736,11 @@ let qzMode    = 'meaning';
 let qzLocked  = false;
 
 /* ═══ HARD-CARD REVIEW ═══ */
-const HARD_CARDS_STORAGE_KEY = 'kanji-flashcard-hard-cards-v1';
 let hardCardKeys = new Set();
 let reviewIndex = 0;
 let reviewFlipped = false;
 const reviewCardScene = document.getElementById('review-card-scene');
 const reviewCardInner = document.getElementById('review-card-inner');
-
-try {
-  const storedHardCards = JSON.parse(localStorage.getItem(HARD_CARDS_STORAGE_KEY) || '[]');
-  if (Array.isArray(storedHardCards)) {
-    hardCardKeys = new Set(storedHardCards.filter(key =>
-      typeof key === 'string' && /^(kanji|verb):\d+$/.test(key)
-    ));
-  }
-} catch (error) {
-  console.warn('Daftar Kartu Sulit tidak dapat dibaca dari penyimpanan browser.', error);
-}
 
 function hardCardKey(type, id) {
   return type + ':' + id;
@@ -1762,17 +1824,14 @@ function renderReviewCard(preferredKey) {
 }
 
 function saveHardCard(type, id, shouldMark) {
+  if (!window.nsProgressReady?.()) return false;
   const key = hardCardKey(type, id);
   if (shouldMark === undefined) shouldMark = !hardCardKeys.has(key);
   const wasMarked = hardCardKeys.has(key);
   if (shouldMark) hardCardKeys.add(key);
   else hardCardKeys.delete(key);
   if (wasMarked === shouldMark) return false;
-  try {
-    localStorage.setItem(HARD_CARDS_STORAGE_KEY, JSON.stringify(Array.from(hardCardKeys)));
-  } catch (error) {
-    console.warn('Daftar Kartu Sulit hanya tersimpan selama halaman ini terbuka.', error);
-  }
+  window.nsProgressChanged?.();
   syncHardCardButtons();
   const activeReviewKey = getHardCardEntries()[reviewIndex]?.key;
   renderReviewCard(activeReviewKey);
@@ -1923,6 +1982,7 @@ document.getElementById('verb-shuffle').addEventListener('click', () => {
   showToast('🔀 Kata kerja diacak!');
 });
 document.getElementById('verb-hard-toggle').addEventListener('click', () => {
+  if (!window.nsProgressReady?.()) {showToast('Tunggu sampai progres akun selesai dimuat.');return;}
   const item = verbDeck[verbIndex];
   if (!item) return;
   const marked = saveHardCard('verb', item.id);
@@ -1942,11 +2002,15 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.getElementById('view-' + btn.dataset.tab).classList.add('active');
     const names={flashcard:'Flashcard',verbs:'Kata kerja',list:'Kosakata',kana:'Hiragana & Katakana',review:'Kartu sulit',quiz:'Kuis',latihan:'Latihan',rank:'Peringkat',account:'Akun'};
     document.getElementById('ns-current-name').textContent=names[btn.dataset.tab];
+    const order={flashcard:'01',verbs:'02',list:'03',kana:'04',review:'05',quiz:'06',latihan:'07',rank:'08',account:'09'};
+    document.getElementById('ns-current-no').textContent=order[btn.dataset.tab];
     document.getElementById('ns-open').classList.toggle('current',btn.hidden);
     // The other views already have a title; keep only the compact label on the flashcard/list/quiz views.
     document.getElementById('ns-current').hidden=!['flashcard','quiz','list','latihan'].includes(btn.dataset.tab);
+    nsHeadMotion();
     window.scrollTo({top:0,behavior:'auto'});
     if (btn.dataset.tab === 'review') renderReviewCard();
+    if (btn.dataset.tab === 'quiz' && !qzAttempt) renderQuizQuestion();
   });
 });
 
@@ -2023,6 +2087,7 @@ document.getElementById('btn-shuffle').addEventListener('click', () => {
   showToast('🔀 Kartu diacak!');
 });
 document.getElementById('btn-hard-toggle').addEventListener('click', () => {
+  if (!window.nsProgressReady?.()) {showToast('Tunggu sampai progres akun selesai dimuat.');return;}
   const item = fcDeck[fcIndex];
   if (!item) return;
   const marked = saveHardCard('kanji', item.id);
@@ -2054,26 +2119,20 @@ document.getElementById('review-next').addEventListener('click', () => {
   }
 });
 document.getElementById('review-shuffle').addEventListener('click', () => {
+  if (!window.nsProgressReady?.()) {showToast('Tunggu sampai progres akun selesai dimuat.');return;}
   const items = shuffle(getHardCardEntries());
   hardCardKeys = new Set(items.map(item => item.key));
   reviewIndex = 0;
-  try {
-    localStorage.setItem(HARD_CARDS_STORAGE_KEY, JSON.stringify(Array.from(hardCardKeys)));
-  } catch (error) {
-    console.warn('Urutan acak tidak dapat disimpan ke browser.', error);
-  }
+  window.nsProgressChanged?.();
   renderReviewCard();
   showToast('🔀 Urutan Kartu Sulit diacak!');
 });
 document.getElementById('review-mastered').addEventListener('click', () => {
+  if (!window.nsProgressReady?.()) {showToast('Tunggu sampai progres akun selesai dimuat.');return;}
   const item = getHardCardEntries()[reviewIndex];
   if (!item) return;
   hardCardKeys.delete(item.key);
-  try {
-    localStorage.setItem(HARD_CARDS_STORAGE_KEY, JSON.stringify(Array.from(hardCardKeys)));
-  } catch (error) {
-    console.warn('Perubahan Kartu Sulit tidak dapat disimpan ke browser.', error);
-  }
+  window.nsProgressChanged?.();
   syncHardCardButtons();
   renderReviewCard();
   showToast('✅ Kartu ditandai sudah hafal!');
@@ -2131,111 +2190,91 @@ styleEl.textContent = `
 `;
 document.head.appendChild(styleEl);
 
-/* ═══ QUIZ ═══ */
+/* Server-issued quizzes; a raw browser score never updates the leaderboard. */
+let qzTimer = null, qzGeneration = 0, qzAttempt = null, qzQuestions = [], qzAnswers = [], qzStarting = false;
+const qzCards = new Map(kanjiData.map(k => [k.id,k]));
+const quizAPI = async (path, data) => {
+  const r = await fetch('/api/quiz/'+path, {method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(data)});
+  const d = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(d.error || 'Koneksi bermasalah. Coba lagi.');
+  return d;
+};
+const quizNotice = (message, retry) => {
+  const container=document.getElementById('quiz-options');
+  const p=document.createElement('p');p.textContent=message;p.setAttribute('role','status');
+  const b=document.createElement('button');b.type='button';b.className='opt-btn';b.textContent='Coba lagi';b.onclick=retry;
+  container.replaceChildren(p,b);
+};
 document.querySelectorAll('.quiz-tab').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.quiz-tab').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    btn.setAttribute('aria-pressed','true');
-    qzMode = btn.dataset.qmode;
-    qzDeck = shuffle([...qzDeck]);
-    qzIndex   = 0;
-    qzCorrect = 0;
-    document.getElementById('qz-correct').textContent = 0;
-    document.getElementById('qz-total').textContent   = 0;
-    document.getElementById('quiz-result').classList.remove('show');
-    document.getElementById('quiz-active').style.display = '';
-    renderQuizQuestion();
+    document.querySelectorAll('.quiz-tab').forEach(b => {b.classList.remove('active');b.setAttribute('aria-pressed','false');});
+    btn.classList.add('active');btn.setAttribute('aria-pressed','true');
+    qzMode=btn.dataset.qmode;restartQuiz();
   });
 });
-
 function restartQuiz() {
-  qzDeck    = shuffle([...qzDeck]);
-  qzIndex   = 0;
-  qzCorrect = 0;
-  qzLocked  = false;
-  document.getElementById('qz-correct').textContent = 0;
-  document.getElementById('qz-total').textContent   = 0;
+  clearTimeout(qzTimer);qzGeneration++;qzAttempt=null;qzQuestions=[];qzAnswers=[];qzStarting=false;
+  qzIndex=0;qzCorrect=0;qzLocked=true;
+  document.getElementById('qz-correct').textContent=0;
+  document.getElementById('qz-total').textContent=0;
   document.getElementById('quiz-result').classList.remove('show');
-  document.getElementById('quiz-active').style.display = '';
+  document.getElementById('quiz-active').style.display='';
   renderQuizQuestion();
 }
-
-let qzTimer = null;
+async function startQuiz() {
+  if(qzStarting || qzAttempt) return;
+  if(!window.nsProgressReady?.()){quizNotice('Memuat progres akun. Coba lagi setelah progres siap.',startQuiz);return;}
+  const generation=qzGeneration;qzStarting=true;qzLocked=true;
+  const container=document.getElementById('quiz-options');
+  container.textContent='Menyiapkan soal dari server…';
+  try {
+    const d=await quizAPI('start',{ids:qzDeck.map(k=>k.id),mode:qzMode});
+    if(generation!==qzGeneration)return;
+    if(typeof d.attempt!=='string'||!Array.isArray(d.questions)||d.questions.length!==qzDeck.length||!d.questions.every(q=>qzCards.has(q.id)&&Array.isArray(q.options)&&q.options.every(v=>typeof v==='string')))throw Error('Soal tidak valid.');
+    qzAttempt=d.attempt;qzQuestions=d.questions;qzDeck=d.questions.map(q=>qzCards.get(q.id));renderQuizQuestion();
+  } catch(e){if(generation===qzGeneration)quizNotice(e.message,startQuiz);}
+  finally{if(generation===qzGeneration)qzStarting=false;}
+}
 function renderQuizQuestion() {
   clearTimeout(qzTimer);
-  const cur  = qzDeck[qzIndex];
-  const qCard = document.getElementById('quiz-question');
-  qCard.classList.remove('anim-shake');
-
-  document.getElementById('q-label').textContent = qzMode === 'meaning'
-    ? 'Apa arti kanji ini?' : 'Pilih kanji yang berarti:';
-
-  const qMain = document.getElementById('q-main');
-  if (qzMode === 'meaning') {
-    qMain.className   = 'q-kanji';
-    qMain.textContent = cur.kanji;
-  } else {
-    qMain.className   = 'q-meaning';
-    qMain.textContent = cur.meaning;
-  }
-
-  const pool   = kanjiData.filter(k => k.id !== cur.id);
-  const wrongs = shuffle([...pool]).slice(0, 3);
-  const opts   = shuffle([cur, ...wrongs]);
-
-  const container = document.getElementById('quiz-options');
-  container.innerHTML = '';
-  opts.forEach(opt => {
-    const btn = document.createElement('button');
-    btn.className   = 'opt-btn';
-    btn.textContent = qzMode === 'meaning' ? opt.meaning : opt.kanji;
-    btn.addEventListener('click', () => handleAnswer(btn, opt.id === cur.id));
-    container.appendChild(btn);
-  });
-
-  qzLocked = false;
+  if(!qzAttempt){if(document.getElementById('view-quiz').classList.contains('active'))startQuiz();return;}
+  const cur=qzDeck[qzIndex], question=qzQuestions[qzIndex];if(!cur||!question)return;
+  const qCard=document.getElementById('quiz-question');qCard.classList.remove('anim-shake');
+  document.getElementById('q-label').textContent=qzMode==='meaning'?'Apa arti kanji ini?':'Pilih kanji yang berarti:';
+  const qMain=document.getElementById('q-main');qMain.className=qzMode==='meaning'?'q-kanji':'q-meaning';qMain.textContent=qzMode==='meaning'?cur.kanji:cur.meaning;
+  const container=document.getElementById('quiz-options');container.replaceChildren();
+  question.options.forEach((label,index)=>{const b=document.createElement('button');b.type='button';b.className='opt-btn';b.textContent=label;b.onclick=()=>handleAnswer(b,index);container.append(b);});
+  qzLocked=false;
 }
-
-function handleAnswer(btn, isCorrect) {
-  if (qzLocked) return;
-  qzLocked = true;
-  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
-
-  if (isCorrect) {
-    btn.classList.add('correct');
-    qzCorrect++;
-    document.getElementById('qz-correct').textContent = qzCorrect;
-  } else {
-    btn.classList.add('wrong');
-    const cur = qzDeck[qzIndex];
-    saveHardCard('kanji', cur.id, true);
-    document.querySelectorAll('.opt-btn').forEach(b => {
-      const isC = qzMode === 'meaning' ? b.textContent === cur.meaning : b.textContent === cur.kanji;
-      if (isC) b.classList.add('correct');
-    });
-    const qCard = document.getElementById('quiz-question');
-    qCard.classList.remove('anim-shake');
-    void qCard.offsetWidth;
-    qCard.classList.add('anim-shake');
-  }
-
-  document.getElementById('qz-total').textContent = qzIndex + 1;
-
-  qzTimer = setTimeout(() => {
-    qzIndex++;
-    if (qzIndex >= qzDeck.length) showResult();
-    else renderQuizQuestion();
-  }, 1500);
+function handleAnswer(btn, choice) {
+  if(qzLocked||!qzAttempt)return;qzLocked=true;qzAnswers.push(choice);
+  const cur=qzDeck[qzIndex], label=qzMode==='meaning'?cur.meaning:cur.kanji;
+  const isCorrect=qzQuestions[qzIndex].options[choice]===label;
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  if(isCorrect){btn.classList.add('correct');qzCorrect++;document.getElementById('qz-correct').textContent=qzCorrect;}
+  else {btn.classList.add('wrong');saveHardCard('kanji',cur.id,true);document.querySelectorAll('.opt-btn').forEach(b=>{if(b.textContent===label)b.classList.add('correct');});const c=document.getElementById('quiz-question');c.classList.remove('anim-shake');void c.offsetWidth;c.classList.add('anim-shake');}
+  document.getElementById('qz-total').textContent=qzIndex+1;
+  const generation=qzGeneration;
+  qzTimer=setTimeout(()=>{if(generation!==qzGeneration)return;qzIndex++;if(qzIndex>=qzDeck.length)showResult();else renderQuizQuestion();},1500);
 }
-
 function showResult() {
-  document.getElementById('quiz-active').style.display = 'none';
-  const pct = Math.round(qzCorrect / qzDeck.length * 100);
-  document.getElementById('result-pct').textContent   = pct + '%';
-  document.getElementById('result-sub').textContent   = 'Benar ' + qzCorrect + ' dari ' + qzDeck.length + ' soal';
-  document.getElementById('result-emoji').textContent = pct >= 80 ? '🏆' : pct >= 50 ? '🌟' : '💪';
-  document.getElementById('quiz-result').classList.add('show');
+  document.getElementById('quiz-active').style.display='none';
+  const result=document.getElementById('quiz-result'), sub=document.getElementById('result-sub');
+  const pct=Math.round(qzCorrect/qzDeck.length*100);document.getElementById('result-pct').textContent=pct+'%';
+  sub.textContent='Benar '+qzCorrect+' dari '+qzDeck.length+' soal · menunggu verifikasi server.';
+  document.getElementById('result-emoji').textContent=pct>=80?'🏆':pct>=50?'🌟':'💪';result.classList.add('show');
+  const generation=qzGeneration, attempt=qzAttempt, answers=[...qzAnswers], retry=document.createElement('button');
+  retry.type='button';retry.className='opt-btn';retry.textContent='Coba simpan skor lagi';retry.hidden=true;sub.append(retry);
+  let saving=false;
+  const finish=async()=>{
+    if(saving||generation!==qzGeneration)return;saving=true;retry.hidden=true;
+    try{const d=await quizAPI('finish',{attempt,answers});if(generation!==qzGeneration)return;
+      if(!Number.isInteger(d.score)||d.score<0||d.score>answers.length)throw Error('Hasil tidak valid.');
+      qzCorrect=d.score;const p=Math.round(d.score/answers.length*100);document.getElementById('result-pct').textContent=p+'%';document.getElementById('result-emoji').textContent=p>=80?'🏆':p>=50?'🌟':'💪';sub.textContent='Benar '+d.score+' dari '+answers.length+' soal · skor terverifikasi.';window.nsRefreshRank?.();
+    }catch(e){if(generation===qzGeneration){sub.textContent='Hasil lokal: '+qzCorrect+' / '+answers.length+' · skor belum tersimpan. '+e.message+' ';sub.append(retry);retry.hidden=false;}}
+    finally{saving=false;}
+  };
+  retry.onclick=finish;finish();
 }
 
 /* ═══ LIST ═══ */
@@ -2300,6 +2339,15 @@ nsMenu.onclick = e => {
 document.addEventListener('keydown', e => {
   if(!nsMenu.classList.contains('open'))return;
   if(e.key==='Escape'){setMenu(false);return;}
+  if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+    const rows=[...nsMenu.querySelectorAll('.menu-group button,.menu-group a[href]')].filter(n=>!n.disabled&&n.getClientRects().length);
+    if(rows.length){
+      const i=rows.indexOf(document.activeElement);
+      const t=e.key==='Home'?0:e.key==='End'?rows.length-1:e.key==='ArrowDown'?(i+1)%rows.length:(i<=0?rows.length-1:i-1);
+      e.preventDefault();rows[t].focus();
+    }
+    return;
+  }
   if(e.key==='Tab'){
     const items=[...nsMenu.querySelectorAll('button:not(:disabled),a[href]')].filter(n=>n.getClientRects().length);
     const first=items[0],last=items.at(-1);
@@ -2307,6 +2355,33 @@ document.addEventListener('keydown', e => {
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
   }
 });
+/* Gerak navigasi: running head berganti bab, angka Kartu sulit, penanda siap. */
+const nsReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function nsHeadMotion(wait = 0) {
+  if (nsReduced() || !Element.prototype.animate) return;
+  const head = document.getElementById('ns-current');
+  if (!head || head.hidden) return;
+  const ease = 'cubic-bezier(.2,.8,.2,1)';
+  head.querySelectorAll('.ns-current-no,b').forEach((n, i) => n.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}], {duration:360,delay:wait+i*60,easing:ease,fill:'backwards'}));
+  head.querySelector('.ns-current-line')?.animate([{transform:'scaleX(0)'},{transform:'none'}], {duration:620,delay:wait+120,easing:ease,fill:'backwards'});
+}
+(function () {
+  const src = document.getElementById('review-count'), tag = document.getElementById('menu-hard-count');
+  if (!src || !tag) return;
+  let last = null;
+  const sync = () => {
+    const n = parseInt(src.textContent, 10) || 0;
+    tag.hidden = n === 0;
+    tag.textContent = String(n);
+    if (last !== null && n !== last && n > 0 && !nsReduced() && tag.animate)
+      tag.animate([{transform:'scale(1)'},{transform:'scale(1.45)'},{transform:'scale(1)'}], {duration:380,easing:'cubic-bezier(.34,1.56,.64,1)'});
+    last = n;
+  };
+  new MutationObserver(sync).observe(src, {childList:true,characterData:true,subtree:true});
+  sync();
+})();
+nsHeadMotion(420);
+setTimeout(() => document.documentElement.classList.add('ns-ready'), 1800);
 ['fc', 'qz'].forEach(p => ['from', 'to'].forEach(s => document.getElementById(`${p}-${s}`).addEventListener('keydown', e => {
   if (e.key === 'Enter') (p === 'fc' ? applyRangeFC : applyRangeQZ)();
 })));
