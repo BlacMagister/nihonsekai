@@ -64,15 +64,20 @@
       try{
         const r=await api('top');
         if(leaving||loggingOut)return;
-        if(!r.ok||!Array.isArray(r.top)||r.top.length>20||!r.top.every(u=>u&&typeof u.name==='string'&&Number.isInteger(u.best)&&u.best>0&&u.best<=613))throw Error('Peringkat belum tersedia');
+        const pointsMode=r.pointsMode===true;
+        const value=u=>pointsMode?u.points:u.best;
+        if(!r.ok||!Array.isArray(r.top)||r.top.length>20||!r.top.every(u=>u&&typeof u.name==='string'&&Number.isSafeInteger(value(u))&&value(u)>0))throw Error('Peringkat belum tersedia');
+        const description=$('rank-description'), tip=$('rank-tip');
+        if(description)description.textContent=pointsMode?'20 anggota dengan total poin tertinggi.':'20 skor terbaik anggota NihonSekai.';
+        if(tip)tip.textContent=pointsMode?'Setiap jawaban benar menambah 1 poin. Ulangi kuis, kumpulkan poin lagi.':'Sistem poin menunggu aktivasi. Rekor kuis tetap tercatat.';
         const rows=r.top.map((u,i)=>{
           const row=el('li','',{className:'rank-row rank-arrive'});row.dataset.place=String(i+1);row.style.setProperty('--row',String(Math.min(i,9)));
-          const score=el('span',String(u.best),{className:'rank-score'});score.append(el('small','benar'));
+          const score=el('span',value(u).toLocaleString('id-ID'),{className:'rank-score'});score.append(el('small',pointsMode?'poin':'benar'));
           row.append(el('span',String(i+1),{className:'rank-pos'}),el('span',u.name||'Anggota',{className:'rank-name'}),score);return row;
         });
         list.replaceChildren(...rows);rankCount=rows.length;rankAt=Date.now();
-        const summary=$('rank-summary');if(summary)summary.textContent=rankCount?`${rankCount} anggota · skor terbaik`:'Belum ada skor tercatat';
-        rankState(rankCount?'ready':'empty',rankCount?'Peringkat terbaru berhasil dimuat.':'Belum ada skor kuis. Selesaikan kuis untuk mencatat skor terbaikmu.');
+        const summary=$('rank-summary');if(summary)summary.textContent=rankCount?`${rankCount} anggota · ${pointsMode?'total poin':'skor terbaik'}`:'Belum ada skor tercatat';
+        rankState(rankCount?'ready':'empty',rankCount?'Peringkat terbaru berhasil dimuat.':(pointsMode?'Belum ada poin kuis. Selesaikan kuis untuk mulai mengumpulkan poin.':'Belum ada skor kuis. Selesaikan kuis untuk mencatat rekor.'));
       }catch(_){rankAt=0;rankState('error',rankCount===null?'Peringkat belum dapat dimuat. Tekan Muat ulang untuk mencoba lagi.':'Gagal memperbarui. Peringkat terakhir tetap ditampilkan.');}
     })();
     try{await rankPending;}finally{rankPending=null;}

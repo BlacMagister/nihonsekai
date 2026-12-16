@@ -104,11 +104,11 @@ dialog h3{font:800 1.3rem "Shippori Mincho",serif;margin-bottom:10px}.tg{backgro
 <section class="card" id="customer-backup" aria-labelledby="backup-title" aria-busy="false">
 <p class="k">ARSIP ANGGOTA</p><h2 id="backup-title">Backup &amp; impor pelanggan</h2><p class="mu">Unduh semua pelanggan, termasuk yang diblokir dan kedaluwarsa. File dienkripsi di perangkat ini.</p>
 <div class="backup-grid"><div class="fd"><label for="backup-password">Frasa sandi backup (minimal 12 karakter)</label><input id="backup-password" type="password" autocomplete="off" minlength="12" maxlength="512"></div><div class="fd"><label for="backup-confirm">Ulangi frasa sandi (untuk unduhan)</label><input id="backup-confirm" type="password" autocomplete="off" minlength="12" maxlength="512"></div><button type="button" class="b pri" id="backup-export">Unduh data pelanggan</button><div class="fd"><label for="backup-file">File backup terenkripsi</label><input id="backup-file" type="file" accept=".json,application/json"></div><button type="button" class="b" id="backup-preview">Periksa file impor</button><button type="button" class="b pri" id="backup-import" disabled>Pulihkan pelanggan baru</button></div>
-<p class="mu">Isi: email, nama, rekor skor, status blokir, dan tanggal kedaluwarsa. Akun yang sudah terdaftar tidak ditimpa. Ini bukan backup database penuh: sesi, username, progres, Kartu Sulit, dan PIN tidak termasuk. Simpan file dan frasa sandi di tempat terpisah, di luar GitHub.</p><p id="backup-status" role="status" aria-live="polite" class="mu"></p></section>
+<p class="mu">Isi: email, nama, rekor skor, status blokir, dan tanggal kedaluwarsa. Akun yang sudah terdaftar tidak ditimpa. Ini bukan backup database penuh: sesi, username, progres, Kartu Sulit, total poin kumulatif, dan PIN tidak termasuk. Simpan file dan frasa sandi di tempat terpisah, di luar GitHub.</p><p id="backup-status" role="status" aria-live="polite" class="mu"></p></section>
 <section aria-labelledby="mb-t" style="display:grid;gap:12px">
 <div class="hd"><div><p class="k">台帳</p><h2 id="mb-t">Daftar anggota</h2></div><p class="mu" id="count" role="status" aria-live="polite">Memuat…</p></div>
 <div class="tools"><input id="q" type="search" placeholder="Cari nama atau email" aria-label="Cari anggota"><div class="seg" id="seg" aria-label="Filter akses"><button type="button" class="b on" data-f="all" aria-pressed="true">Semua</button><button type="button" class="b" data-f="ok" aria-pressed="false">Aktif</button><button type="button" class="b" data-f="soon" aria-pressed="false">Segera habis</button><button type="button" class="b" data-f="exp" aria-pressed="false">Kedaluwarsa</button><button type="button" class="b" data-f="ban" aria-pressed="false">Diblokir</button></div>
-<select id="sort" aria-label="Urutkan"><option value="name">Nama A–Z</option><option value="score">Skor tertinggi</option><option value="email">Email A–Z</option><option value="expiry">Masa aktif terdekat</option></select></div>
+<select id="sort" aria-label="Urutkan"><option value="name">Nama A–Z</option><option value="score">Poin / skor tertinggi</option><option value="email">Email A–Z</option><option value="expiry">Masa aktif terdekat</option></select></div>
 <div class="rost"><div id="list" aria-busy="true"><div class="row sk"></div><div class="row sk"></div><div class="row sk"></div></div></div>
 <div class="pg" id="paging" hidden><button class="b" id="prev" type="button">‹ Sebelumnya</button><span class="mu" id="pl"></span><button class="b" id="next" type="button">Berikutnya ›</button></div>
 </section>
@@ -127,7 +127,8 @@ let users = [], filter = 'all', page = 1, loaded = false, busy = false, loading 
 const now = () => Math.floor(Date.now() / 1000);
 const gone = u => u.expiresAt != null && u.expiresAt <= now();
 const soon = u => !u.banned && !gone(u) && u.expiresAt != null && u.expiresAt <= now() + 7 * DAY;
-const sc = u => Math.min(613, Math.max(0, Number(u.best) || 0));
+const high = u => Math.min(613, Math.max(0, Number(u.best) || 0));
+const sc = u => Number.isSafeInteger(u.points)&&u.points>=0?u.points:high(u);
 const fmt = t => t == null ? 'Tanpa batas' : new Date(t * 1000).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) + ' WIB';
 const dshort = t => new Date(t * 1000).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
 const hash = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7), rnd = (s, m) => Math.abs(hash(s)) % m;
@@ -199,15 +200,15 @@ function row(u, i) {
   const r = el('article', '', { className: 'row' + (u.banned ? ' off' : '') + (enter ? ' in' : '') }); r.style.setProperty('--i', Math.min(i, 9));
   const seal = el('div', [...String(u.name || u.email || '?')][0].toUpperCase(), { className: 'seal' }); seal.style.setProperty('--r', (rnd(u.email, 50) - 25) / 10 + 'deg'); seal.setAttribute('aria-hidden', 'true');
   const who = el('div', '', { className: 'who' }); who.append(el('b', u.name || u.email), el('small', u.email));
-  const m = el('div', '', { className: 'mt' }), f = el('i'), pct = sc(u) / 613 * 100 + '%'; m.setAttribute('aria-hidden', 'true'); m.append(f);
+  const m = el('div', '', { className: 'mt' }), f = el('i'), pct = high(u) / 613 * 100 + '%'; m.setAttribute('aria-hidden', 'true'); m.append(f);
   if (enter && !calm) requestAnimationFrame(() => requestAnimationFrame(() => f.style.setProperty('--w', pct))); else f.style.setProperty('--w', pct);
-  const s = el('div', '', { className: 'sc' }); s.append(m, el('small', sc(u) + ' / 613 benar'));
+  const s = el('div', '', { className: 'sc' }); if(Number.isSafeInteger(u.points))s.append(el('b',sc(u).toLocaleString('id-ID')+' poin'));s.append(m, el('small', 'Rekor kuis: '+high(u) + ' / 613 benar'));
   const stamp = el('span', st[1], { className: 'stamp s-' + st[0] }); stamp.setAttribute('aria-label', st[2]); stamp.style.setProperty('--i', Math.min(i, 9));
   const acc = el('div', '', { className: 'acc' }), left = u.expiresAt == null ? 'Akses tanpa batas' : g ? 'Habis ' + dshort(u.expiresAt) : 'Sisa ' + Math.ceil((u.expiresAt - now()) / DAY) + ' hari';
   acc.append(stamp, el('small', st[2] + ' · ' + left), el('small', fmt(u.expiresAt)), el('small', u.hasSession && !g && !u.banned ? '● sesi terdaftar' : '○ tanpa sesi'));
   const acts = el('div', '', { className: 'acts' });
   acts.append(el('button', 'Atur masa aktif', { type: 'button', className: 'b mini ren', onclick: () => openDur(u) }));
-  for (const [a, l, k] of [['kick', 'Keluarkan', ''], [u.banned ? 'unban' : 'ban', u.banned ? 'Buka blokir' : 'Blokir', u.banned ? '' : 'bad'], ['reset', 'Reset skor', ''], ['delete', 'Hapus', 'bad']]) {
+  for (const [a, l, k] of [['kick', 'Keluarkan', ''], [u.banned ? 'unban' : 'ban', u.banned ? 'Buka blokir' : 'Blokir', u.banned ? '' : 'bad'], ['reset', 'Reset poin & skor', ''], ['delete', 'Hapus', 'bad']]) {
     const x = el('button', l, { type: 'button', className: 'b mini ' + k, onclick: () => run(u, a, l) }); x.setAttribute('aria-label', l + ' ' + u.email); acts.append(x);
   }
   r.append(seal, who, s, acc, acts); return r;
@@ -286,7 +287,7 @@ const details = {
   kick: 'Sesi login anggota ini akan diakhiri. Email dan akses yang sudah dibeli tetap terdaftar.',
   ban: 'Anggota tidak bisa login sampai blokir dibuka. Data anggota tetap tersimpan.',
   unban: 'Anggota dapat login kembali menggunakan email terdaftar.',
-  reset: 'Skor peringkat anggota ini akan diatur menjadi 0. Aksi ini tidak menghapus email atau akses belajar.',
+  reset: 'Rekor kuis dan total poin (jika aktif) anggota ini akan diatur menjadi 0. Aksi ini tidak menghapus email atau akses belajar.',
   delete: 'Email anggota akan dihapus dari daftar akses dan tidak dapat digunakan untuk login sampai didaftarkan kembali.'
 };
 async function run(u, a, l) {

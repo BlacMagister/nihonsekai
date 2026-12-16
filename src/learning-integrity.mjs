@@ -24,7 +24,7 @@ export async function revision(raw) {
 export const isExpired = (until, now) => Number.isFinite(until) && until<=now;
 export function activeRanking(rows, settings, now) {
   const byEmail = new Map(settings.map(x=>[x.email,x]));
-  return rows.filter(x=>!isExpired(byEmail.get(x.email)?.until,now)).map(x=>({name:byEmail.get(x.email)?.username?'@'+byEmail.get(x.email).username:x.name,best:x.best}));
+  return rows.filter(x=>!isExpired(byEmail.get(x.email)?.until,now)).map(x=>({name:byEmail.get(x.email)?.username?'@'+byEmail.get(x.email).username:x.name,best:x.best,...(Number.isSafeInteger(x.points)?{points:x.points}:{})}));
 }
 export function adminPage(rows, limit=60) {
   const page=rows.slice(0,limit);

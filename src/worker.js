@@ -1,6 +1,7 @@
 import {customerRecord,importCustomer} from './customer-import.mjs';
 import {handleQuiz,handleProgress} from './learning-routes.mjs';
 import {activeRanking,adminPage} from './learning-integrity.mjs';
+import {POINTS_JOIN,POINTS_EXPR,POINTS_AT,resetQuizPoints,pointsReady} from './quiz-points.mjs';
 const reply = (data, status = 200, headers) => {
   const h = new Headers(headers);
   h.set('Cache-Control', 'no-store');
@@ -184,7 +185,7 @@ export class Sesi {
       const valid=sid&&(isAdmin?(await this.adminSessions(email))?.some(s=>s.sid===sid):await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0',email,sid).first());
       if(!valid)return reply({error:'Sesi berakhir'},401);
       if(expired(await getUntil(this.env,email)))return reply({error:expiryMessage,expired:true},401);
-      return handleQuiz({storage:this.ctx.storage,action,email,sid,body:payload,sql,reply,now:now()});
+      return handleQuiz({storage:this.ctx.storage,action,email,sid,body:payload,sql,reply,now:now(),isAdmin,pointsEnabled:await pointsReady(sql)});
     }
     if (action.startsWith('/admin-')) {
       if (!adminEmails(this.env).includes(email)) return reply({error:'Khusus admin'},403);
@@ -365,16 +366,16 @@ export default {
     }
     if (path === '/api/top') {
       if(req.method!=='GET')return reply({error:'Metode tidak valid'},405);
-      const top=[], checkedAt=now();
+      const top=[], checkedAt=now(), pointsMode=await pointsReady(sql);
       // Fetch further batches when higher-ranked members have expired.
       for(let offset=0;top.length<20;offset+=60){
-        const rows=(await sql('SELECT email, name, best FROM users WHERE banned=0 AND best>0' + memberOnly + ' ORDER BY best DESC, at, email LIMIT 60 OFFSET ?', ...admins,offset).all()).results;
+        const rows=(await sql(pointsMode ? 'SELECT email,name,best,points FROM (SELECT u.email,u.name,u.best,u.banned,'+POINTS_EXPR+' AS points,'+POINTS_AT+' AS points_at FROM users u'+POINTS_JOIN+') WHERE banned=0 AND points>0' + memberOnly + ' ORDER BY points DESC, points_at, email LIMIT 60 OFFSET ?' : 'SELECT email,name,best FROM users WHERE banned=0 AND best>0' + memberOnly + ' ORDER BY best DESC, at, email LIMIT 60 OFFSET ?', ...admins,offset).all()).results;
         if(!rows.length)break;
         const settings=(await policy(env,'members',{members:rows.map(u=>u.email)})).entries;
         top.push(...activeRanking(rows,settings,checkedAt).slice(0,20-top.length));
         if(rows.length<60)break;
       }
-      return reply({top});
+      return reply({top,pointsMode});
     }
     if(path==='/api/score')return reply({error:'Skor langsung tidak lagi diterima. Muat ulang untuk kuis terverifikasi.'},410);
     if (!admin) return reply({ error: 'Khusus admin' }, 403);
@@ -382,7 +383,8 @@ export default {
       if(req.method!=='GET')return reply({error:'Metode tidak valid'},405);
       const cursor=url.searchParams.get('cursor')??'';
       if(cursor.length>320)return reply({error:'Cursor tidak valid'},400);
-      const rows=(await sql('SELECT email, name, best, banned, sid IS NOT NULL AS hasSession FROM users WHERE email>?' + memberOnly + ' ORDER BY email LIMIT 61',cursor,...admins).all()).results;
+      const pointsMode=await pointsReady(sql);
+      const rows=(await sql(pointsMode ? 'SELECT email,name,best,points,banned,hasSession FROM (SELECT u.email,u.name,u.best,u.banned,u.sid IS NOT NULL AS hasSession,'+POINTS_EXPR+' AS points FROM users u'+POINTS_JOIN+') WHERE email>?' + memberOnly + ' ORDER BY email LIMIT 61' : 'SELECT email,name,best,banned,sid IS NOT NULL AS hasSession FROM users WHERE email>?' + memberOnly + ' ORDER BY email LIMIT 61',cursor,...admins).all()).results;
       const {page,nextCursor}=adminPage(rows,60);
       const settings=page.length?(await policy(env,'members',{members:page.map(u=>u.email)})).entries:[];
       const entries=new Map(settings.map(x=>[x.email,x]));
@@ -407,7 +409,8 @@ export default {
       } else if (action === 'duration') {
         return internal(env, email, 'member-duration', { mode:body.mode, days:body.days });
       } else if (Object.hasOwn(q, action)) {
-        await sql(`${q[action]} WHERE email=?`, email).run();
+        if(action==='reset'&&await pointsReady(sql))await resetQuizPoints(env.DB,email);
+        else await sql(`${q[action]} WHERE email=?`, email).run();
         if (['kick', 'ban', 'delete'].includes(action)) await kick(env, email);
       } else return reply({ error: 'Aksi tidak dikenal' }, 400);
       return reply({});
