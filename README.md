@@ -51,7 +51,7 @@ Buku Belajar menampilkan 30 hari terakhir dari kuis terverifikasi sejak fitur ak
 
 Panel admin menyediakan daftar pelanggan yang bisa diimpor untuk email baru dan arsip belajar lebih lengkap (username, progres mentah termasuk kartu sulit, poin jika aktif). Arsip lengkap masih ekspor dan pemeriksaan saja; tidak memulihkan poin/progres/username secara otomatis. Sesi, PIN, kuitansi kuis dan statistik harian tidak disertakan. Simpan file terenkripsi dan kunci pemulihan terpisah, di luar Git. Hindari perubahan data selama ekspor karena halaman bukan snapshot transaksi lintas penyimpanan.
 
-Browser smoke test menggunakan Chromium dan API sintetis, tanpa mengakses produksi:
+CI otomatis hanya menjalankan guard produksi, pemeriksaan sintaks dan tes regresi sintetis. Browser smoke test tidak lagi dijalankan otomatis; bila diperlukan, jalankan secara manual menggunakan Chromium dan API sintetis, tanpa mengakses produksi:
 ```sh
 npm install --no-save --package-lock=false playwright@1.56.1
 npx playwright install chromium
