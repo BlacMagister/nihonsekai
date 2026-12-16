@@ -17,7 +17,7 @@ function memoryDB(){
   }
  });return {progress,scores,sql,get writes(){return writes;},conflictNext(){conflict=true;}};
 }
-function memoryStorage(){const m=new Map();return {async get(k){return structuredClone(m.get(k));},async put(k,v){m.set(k,structuredClone(v));}};}
+function memoryStorage(){const m=new Map();return {async get(k){return structuredClone(m.get(k));},async put(k,v){if(typeof k==='object'){for(const [key,val] of Object.entries(k))m.set(key,structuredClone(val));}else m.set(k,structuredClone(v));}};}
 const callProgress=(db,user,body,headers)=>handleProgress({req:new Request('https://example.invalid/api/progress',{method:body===undefined?'GET':'POST',headers}),body,user:{email:user},sql:db.sql,reply});
 const tags=r=>({'If-Match':r.headers.get('ETag'),'X-NS-Account':r.headers.get('X-NS-Account')});
 test('progress rejects invalid, missing, stale, and cross-account writes; retains old keys',async()=>{

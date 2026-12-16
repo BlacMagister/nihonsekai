@@ -40,15 +40,17 @@ test('activation gate, additive migration, repeated attempts and duplicate recei
 test('committed receipt survives failed Durable Object cache write and retry',async()=>{
  const {db,sql}=fixture();try{
  db.exec(read('migrations/001_quiz_points.sql'));
- let data,fail=false;
- const storage={get:async()=>structuredClone(data),put:async(k,v)=>{if(fail)throw Error('synthetic failure');data=structuredClone(v);}};
- const call=(action,body,pointsEnabled=true)=>handleQuiz({storage,action,email,sid,body,sql,reply:(d,status=200)=>Response.json(d,{status}),now:100,pointsEnabled});
+ const data=new Map();let fail=false,clock=100;
+ const storage={get:async k=>structuredClone(data.get(k)),put:async(k,v)=>{if(fail)throw Error('synthetic failure');if(typeof k==='object'){for(const [key,val] of Object.entries(k))data.set(key,structuredClone(val));}else data.set(k,structuredClone(v));}};
+ const call=(action,body,pointsEnabled=true)=>handleQuiz({storage,action,email,sid,body,sql,reply:(d,status=200)=>Response.json(d,{status}),now:clock,pointsEnabled});
  const start=await (await call('/quiz-start',{ids:[1,2,3],mode:'meaning'})).json();
- const answers=data[0].correct.slice();fail=true;
+ const answers=data.get('quiz:attempts:v1')[0].correct.slice();clock=102;fail=true;
  await assert.rejects(call('/quiz-finish',{attempt:start.attempt,answers}));
  assert.equal(await quizPointsTotal(sql,email),603);
  fail=false;const replay=await (await call('/quiz-finish',{attempt:start.attempt,answers})).json();
  assert.equal(replay.pointsTotal,603);assert.equal(replay.pointsEarned,3);
+ assert.equal(data.get('study:daily:v1')[0].quizzes,1);
+ await call('/quiz-finish',{attempt:start.attempt,answers});assert.equal(data.get('study:daily:v1')[0].quizzes,1);
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM quiz_point_receipts').get().n,1);
  }finally{db.close();}
 });

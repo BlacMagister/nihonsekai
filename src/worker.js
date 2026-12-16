@@ -1,3 +1,5 @@
+import {studySummary} from './study-activity.mjs';
+import {customerArchivePage} from './customer-archive.mjs';
 import {customerRecord,importCustomer} from './customer-import.mjs';
 import {handleQuiz,handleProgress} from './learning-routes.mjs';
 import {activeRanking,adminPage} from './learning-integrity.mjs';
@@ -180,11 +182,16 @@ export class Sesi {
     if (req.method !== 'POST') return reply({ error: 'Metode tidak valid' }, 405);
     const payload=await req.json();
     const { email, sid, name, days, mode, username, device } = payload;
-    if (action === '/quiz-start' || action === '/quiz-finish') {
+    if (action === '/quiz-start' || action === '/quiz-finish' || action === '/study-stats') {
       const isAdmin=adminEmails(this.env).includes(email);
       const valid=sid&&(isAdmin?(await this.adminSessions(email))?.some(s=>s.sid===sid):await sql('SELECT email FROM users WHERE email=? AND sid=? AND banned=0',email,sid).first());
       if(!valid)return reply({error:'Sesi berakhir'},401);
       if(expired(await getUntil(this.env,email)))return reply({error:expiryMessage,expired:true},401);
+      if(action==='/study-stats'){
+        const enabled=await pointsReady(sql);
+        const score=await sql(enabled?'SELECT u.best,'+POINTS_EXPR+' AS points FROM users u'+POINTS_JOIN+'WHERE u.email=?':'SELECT best FROM users WHERE email=?',email).first();
+        return reply({...await studySummary(this.ctx.storage,now()),best:score?.best??0,points:enabled?score?.points??0:null});
+      }
       return handleQuiz({storage:this.ctx.storage,action,email,sid,body:payload,sql,reply,now:now(),isAdmin,pointsEnabled:await pointsReady(sql)});
     }
     if (action.startsWith('/admin-')) {
@@ -342,6 +349,10 @@ export default {
       headers.set('X-Sesi-Id', sid);
       return room(env, user.email).fetch(new Request('https://sesi/live', { headers }));
     }
+    if(path==='/api/study-stats'){
+      if(req.method!=='GET')return reply({error:'Metode tidak valid'},405);
+      return internal(env,user.email,'study-stats',{sid});
+    }
     if (path === '/api/progress') return handleProgress({req,body,user,sql,reply});
     if (path === '/api/quiz/start' || path === '/api/quiz/finish') {
       if(!post)return reply({error:'Metode tidak valid'},405);
@@ -379,6 +390,12 @@ export default {
     }
     if(path==='/api/score')return reply({error:'Skor langsung tidak lagi diterima. Muat ulang untuk kuis terverifikasi.'},410);
     if (!admin) return reply({ error: 'Khusus admin' }, 403);
+    if(path==='/api/admin/learning-archive'){
+      if(req.method!=='GET')return reply({error:'Metode tidak valid'},405);
+      const cursor=url.searchParams.get('cursor')??'';
+      if(cursor.length>320)return reply({error:'Cursor tidak valid'},400);
+      return reply(await customerArchivePage({sql,cursor,admins,pointsEnabled:await pointsReady(sql),getSettings:members=>policy(env,'members',{members})}));
+    }
     if (path === '/api/admin/users') {
       if(req.method!=='GET')return reply({error:'Metode tidak valid'},405);
       const cursor=url.searchParams.get('cursor')??'';

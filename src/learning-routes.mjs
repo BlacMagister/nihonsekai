@@ -1,3 +1,4 @@
+import {saveStudyCompletion} from './study-activity.mjs';
 import {recentStarts,START_LIMIT,tooFast} from './quiz-abuse.mjs';
 import {validateProgress,mergeStoredProgress,revision,buildQuiz,publicQuestions,gradeAnswers,liveAttempts,findAttempt} from './learning-integrity.mjs';
 import {quizData} from './quiz-data.mjs';
@@ -29,7 +30,7 @@ export async function handleQuiz({storage,action,email,sid,body,sql,reply,now,is
     const updated=await sql('UPDATE users SET at=CASE WHEN ?1>best THEN unixepoch() ELSE at END, best=MAX(best,?1) WHERE email=?2 AND banned=0',score,email).run();
     if(updated.meta?.changes!==1)return reply({error:'Skor belum dapat disimpan.'},409);
     attempt.score=score;attempt.total=attempt.correct.length;delete attempt.correct;delete attempt.counts;
-    await storage.put(KEY,attempts);
+    await saveStudyCompletion(storage,KEY,attempts,attempt,now,score,attempt.total);
     return reply({score,total:attempt.total});
   }
   if(attempt.version!==2){
@@ -50,7 +51,7 @@ export async function handleQuiz({storage,action,email,sid,body,sql,reply,now,is
   // The D1 receipt, not this cache, is authoritative. If this put fails,
   // the next request reads the committed receipt without awarding again.
   attempt.score=result.score;attempt.total=result.total;delete attempt.correct;delete attempt.counts;
-  await storage.put(KEY,attempts);
+  await saveStudyCompletion(storage,KEY,attempts,attempt,now,result.score,result.total);
   return reply(result);
 }
 export async function handleProgress({req,body,user,sql,reply}){
