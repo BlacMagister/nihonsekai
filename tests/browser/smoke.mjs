@@ -10,8 +10,9 @@ const server=createServer(async(req,res)=>{
  try{
   const u=new URL(req.url,'http://127.0.0.1'),path=u.pathname==='/'?'/index.html':u.pathname==='/admin'?'/admin.html':u.pathname==='/login'?'/login.html':u.pathname;
   const file=resolve(root,'.'+decodeURIComponent(path));if(!file.startsWith(root+sep))throw Error('outside');
-  res.writeHead(200,{'Content-Type':(types[extname(file)]||'application/octet-stream')+'; charset=utf-8'});res.end(await readFile(file));
- }catch{res.writeHead(404);res.end();}
+  const body=await readFile(file);
+  res.writeHead(200,{'Content-Type':(types[extname(file)]||'application/octet-stream')+'; charset=utf-8'});res.end(body);
+ }catch{if(!res.headersSent)res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true});
@@ -22,6 +23,7 @@ const stats={day,days:[{day,quizzes:3,answers:40,correct:35}],best:50,points:125
 async function open(width,admin=false){
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',acceptDownloads:true});const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
+ await page.routeWebSocket('**/api/live',ws=>{ws.onMessage(()=>{});});
  await page.route('**/*',async r=>{
   const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();
   if(!u.pathname.startsWith('/api/'))return r.continue();
@@ -43,6 +45,7 @@ try{
  for(const width of [360,1280]){
   const {context,page,errors}=await open(width);
   await page.waitForFunction(()=>window.nsProgressReady?.());
+  console.log('Testing study and ranking at '+width+' px');
   await page.locator('#ns-open').click();await page.locator('[data-go="study"]').click();
   await page.waitForFunction(()=>document.getElementById('study-level').textContent==='Level 6');
   assert.equal(await page.locator('#study-missions progress').first().getAttribute('max'),'30');
